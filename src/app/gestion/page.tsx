@@ -283,9 +283,7 @@ export default function PanelGestionPage() {
           ))}
         </div>
 
-        <div className="mt-16 pt-8 border-t border-slate-800/50 text-center">
-          <p className="text-xs text-slate-500">Sistema de Gestión de Aula Virtual v1.0 · Desarrollado con Next.js & Tailwind CSS</p>
-        </div>
+     
       </div>
     </div>
   );

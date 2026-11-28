@@ -206,8 +206,7 @@ export default function PanelGestionPage() {
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos-disponibles", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno"] },
     { title: "Ide y Compilador en la Nube", description: "Escribe, compila y ejecuta código en tu navegador.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/ide", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Tareas y Calificaciones", description: "Revisa entregas de alumnos y gestiona calificaciones.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/tareas", color: "from-amber-500 to-orange-600", available: false, roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Configuración", description: "Ajustes generales de la plataforma.", icon: <FaCog className="w-6 h-6" />, href: "/gestion/configuracion", color: "from-slate-600 to-slate-700", available: false, roles: ["admin", "superadmin"] },
+ 
     {
       title: "Foro de Dudas",
       description: "Comparte dudas, ayuda a compañeros y aprende colaborativamente.",
@@ -226,7 +225,9 @@ export default function PanelGestionPage() {
       color: "from-amber-500 to-orange-600",
       available: true,
       roles: ["alumno", "profesor", "admin", "superadmin"]
-    }
+    },
+       { title: "Tareas y Calificaciones", description: "Revisa entregas de alumnos y gestiona calificaciones.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/tareas", color: "from-amber-500 to-orange-600", available: false, roles: ["alumno", "profesor", "admin", "superadmin"] }
+  
   ];
 
   const visibleModules = allModules.filter(module => module.roles.includes(userRole));

@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     // ========================================================================
     // 2. DISPARAR NOTIFICACIÓN POR CORREO EN SEGUNDO PLANO (Fire and Forget)
     // ========================================================================
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const baseUrl = process.env.NEXT_APP_URL || 'http://localhost:3000';
     
     // ⚠️ NOTA: No usamos 'await' aquí intencionalmente. 
     // Esto permite que la API responda al usuario inmediatamente mientras 

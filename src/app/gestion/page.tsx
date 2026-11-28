@@ -14,7 +14,8 @@ import {
   FaUserGraduate,
   FaCalendarAlt,
   FaVideo,
-  FaLightbulb // ✅ Agregado
+  FaLightbulb, // ✅ Agregado
+  FaComments
 } from 'react-icons/fa';
 
 const theme = {
@@ -113,11 +114,10 @@ function ModuleCard({ title, description, icon, href, color, available }: Module
   return (
     <Link
       href={available ? href : '#'}
-      className={`group relative flex flex-col p-6 rounded-2xl border backdrop-blur-sm transition-all duration-300 ${
-        available
+      className={`group relative flex flex-col p-6 rounded-2xl border backdrop-blur-sm transition-all duration-300 ${available
           ? `${theme.bgCard} ${theme.border} hover:border-violet-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-900/20`
           : 'bg-slate-900/40 border-slate-800 opacity-60 cursor-not-allowed'
-      }`}
+        }`}
     >
       <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center text-white mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
         {icon}
@@ -163,7 +163,7 @@ export default function PanelGestionPage() {
 
   useEffect(() => {
     const fetchUpcomingEvents = async () => {
-      if (userRole === 'alumno') return; 
+      if (userRole === 'alumno') return;
       try {
         const res = await fetch('/api/calendar/events');
         if (res.ok) {
@@ -208,15 +208,24 @@ export default function PanelGestionPage() {
     { title: "Ide y Compilador en la Nube", description: "Escribe, compila y ejecuta código en tu navegador.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/ide", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Tareas y Calificaciones", description: "Revisa entregas de alumnos y gestiona calificaciones.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/tareas", color: "from-amber-500 to-orange-600", available: false, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Configuración", description: "Ajustes generales de la plataforma.", icon: <FaCog className="w-6 h-6" />, href: "/gestion/configuracion", color: "from-slate-600 to-slate-700", available: false, roles: ["admin", "superadmin"] },
+    {
+      title: "Foro de Dudas",
+      description: "Comparte dudas, ayuda a compañeros y aprende colaborativamente.",
+      icon: <FaComments className="w-6 h-6" />,
+      href: "/aula/foro",
+      color: "from-cyan-600 to-blue-600",
+      available: true,
+      roles: ["alumno", "profesor", "admin", "superadmin"]
+    },
     // ✅ NUEVO MÓDULO: Buzón de Sugerencias
-    { 
-      title: "Buzón de Sugerencias", 
-      description: userRole === 'alumno' ? "Envía tus comentarios y sugerencias al equipo docente." : "Revisa y gestiona las sugerencias enviadas por los alumnos.", 
-      icon: <FaLightbulb className="w-6 h-6" />, 
-      href: suggestionHref, 
-      color: "from-amber-500 to-orange-600", 
-      available: true, 
-      roles: ["alumno", "profesor", "admin", "superadmin"] 
+    {
+      title: "Buzón de Sugerencias",
+      description: userRole === 'alumno' ? "Envía tus comentarios y sugerencias al equipo docente." : "Revisa y gestiona las sugerencias enviadas por los alumnos.",
+      icon: <FaLightbulb className="w-6 h-6" />,
+      href: suggestionHref,
+      color: "from-amber-500 to-orange-600",
+      available: true,
+      roles: ["alumno", "profesor", "admin", "superadmin"]
     }
   ];
 

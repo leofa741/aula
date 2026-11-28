@@ -35,6 +35,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
+
 // ✅ POST: Crear nuevo post
 export async function POST(req: NextRequest) {
   try {
@@ -49,6 +50,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Título y contenido son obligatorios' }, { status: 400 });
     }
 
+    // 1. CREAR EL POST EN LA BASE DE DATOS
     const newPost = await ForumPost.create({
       title: title.trim(),
       content: content.trim(),
@@ -64,7 +66,32 @@ export async function POST(req: NextRequest) {
       isResolved: false,
     });
 
+    // ========================================================================
+    // 2. DISPARAR NOTIFICACIÓN POR CORREO EN SEGUNDO PLANO (Fire and Forget)
+    // ========================================================================
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    
+    // ⚠️ NOTA: No usamos 'await' aquí intencionalmente. 
+    // Esto permite que la API responda al usuario inmediatamente mientras 
+    // los correos se envían en segundo plano.
+    fetch(`${baseUrl}/api/notify-new-post`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        postTitle: newPost.title,
+        // 👇 AJUSTA ESTA URL a la ruta real donde se ve el post en tu frontend
+        postUrl: `${baseUrl}/foro/post/${newPost._id}`, 
+        courseTitle: newPost.courseTitle || 'Foro General'
+      })
+    }).catch((err) => {
+      // Si falla el envío de correos, solo lo registramos, pero NO fallamos la creación del post
+      console.error('⚠️ Error disparando notificación de email:', err);
+    });
+    // ========================================================================
+
+    // 3. RESPONDER AL USUARIO QUE EL POST SE CREÓ CON ÉXITO
     return NextResponse.json({ success: true, post: newPost }, { status: 201 });
+
   } catch (error: any) {
     console.error('Error al crear post:', error);
     return NextResponse.json({ error: 'Error interno', details: error.message }, { status: 500 });

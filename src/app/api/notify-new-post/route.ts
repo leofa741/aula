@@ -110,7 +110,7 @@ function buildStudentEmailHTML(studentName: string, postTitle: string, courseTit
     <head>
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Nuevo Material - Aula Virtual</title>
+      <title>Nueva Discusion - Aula Virtual</title>
     </head>
     <body style="${styles.body}">
       <div style="${styles.container}">
@@ -123,7 +123,7 @@ function buildStudentEmailHTML(studentName: string, postTitle: string, courseTit
           <p style="${styles.greeting}">Hola, ${studentName || 'Alumno'}:</p>
           
           <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0 0 24px 0;">
-            Se ha publicado nuevo contenido en tu curso. Te invitamos a revisarlo para continuar con tu aprendizaje.
+            Se ha publicado nuevo post. Te invitamos a revisarlo para continuar con tu aprendizaje.
           </p>
 
           <div style="${styles.infoCard}">

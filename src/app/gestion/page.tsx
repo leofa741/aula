@@ -115,8 +115,8 @@ function ModuleCard({ title, description, icon, href, color, available }: Module
     <Link
       href={available ? href : '#'}
       className={`group relative flex flex-col p-6 rounded-2xl border backdrop-blur-sm transition-all duration-300 ${available
-          ? `${theme.bgCard} ${theme.border} hover:border-violet-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-900/20`
-          : 'bg-slate-900/40 border-slate-800 opacity-60 cursor-not-allowed'
+        ? `${theme.bgCard} ${theme.border} hover:border-violet-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-900/20`
+        : 'bg-slate-900/40 border-slate-800 opacity-60 cursor-not-allowed'
         }`}
     >
       <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center text-white mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
@@ -206,7 +206,8 @@ export default function PanelGestionPage() {
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos-disponibles", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno"] },
     { title: "Ide y Compilador en la Nube", description: "Escribe, compila y ejecuta código en tu navegador.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/ide", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
- 
+    { title: "Editor Poo", description: "Editor Poo", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-poo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+
     {
       title: "Foro de Dudas",
       description: "Comparte dudas, ayuda a compañeros y aprende colaborativamente.",
@@ -226,8 +227,8 @@ export default function PanelGestionPage() {
       available: true,
       roles: ["alumno", "profesor", "admin", "superadmin"]
     },
-       { title: "Tareas y Calificaciones", description: "Revisa entregas de alumnos y gestiona calificaciones.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/tareas", color: "from-amber-500 to-orange-600", available: false, roles: ["alumno", "profesor", "admin", "superadmin"] }
-  
+    { title: "Tareas y Calificaciones", description: "Revisa entregas de alumnos y gestiona calificaciones.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/tareas", color: "from-amber-500 to-orange-600", available: false, roles: ["alumno", "profesor", "admin", "superadmin"] }
+
   ];
 
   const visibleModules = allModules.filter(module => module.roles.includes(userRole));
@@ -283,7 +284,7 @@ export default function PanelGestionPage() {
           ))}
         </div>
 
-     
+
       </div>
     </div>
   );

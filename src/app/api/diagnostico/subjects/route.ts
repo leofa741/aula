@@ -16,8 +16,7 @@ export async function GET() {
       { $group: { _id: '$subject', n: { $sum: 1 } } },
     ]);
     const open = await DiagAttempt.find({ student: user.id, status: 'en_curso' }).select('subject').lean();
-    const inProgress = new Set((open as { subject: string }[]).map((a) => a.subject));
-
+    const inProgress = new Set((open as unknown as { subject: string }[]).map((a) => a.subject));
     const subjects = SUBJECTS.map((s) => ({
       ...s,
       questionCount: counts.find((c) => c._id === s.id)?.n ?? 0,

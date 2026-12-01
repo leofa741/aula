@@ -200,7 +200,8 @@ export default function HomePage() {
       {/* FOOTER SIMPLE */}
       <footer className="relative z-10 border-t border-slate-800 py-8 text-center">
         <p className="text-slate-600 text-sm">
-          © 2024 A Tu Tiempo · Acompañamiento académico
+          © {new Date().getFullYear()}
+           A Tu Tiempo · Acompañamiento académico
         </p>
       </footer>
     </div>

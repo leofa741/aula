@@ -188,6 +188,7 @@ function Editor() {
             nodeTypes={nodeTypes}
             deleteKeyCode={['Backspace', 'Delete']}
             fitView
+             proOptions={{ hideAttribution: true }}
           >
             <Background gap={20} />
             <Controls />

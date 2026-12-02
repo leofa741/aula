@@ -7,7 +7,9 @@ import jwt from 'jsonwebtoken';
 import connectDB from './mongoose';
 import UserModel from '../models/User';
 import { NextRequest } from 'next/server';
-import nodemailer from "nodemailer";
+import { Resend } from 'resend';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 connectDB();
 
@@ -28,21 +30,13 @@ type ExtendedUser = {
   token: string;
 };
 
-// === Función para enviar email de bienvenida (Adaptada a Aula Virtual) ===
+// === Función para enviar email de bienvenida (Adaptada a Aula Virtual con Resend) ===
 async function sendWelcomeEmail(to: string, name: string) {
   try {
-    const transporter = nodemailer.createTransport({
-      service: process.env.MAILER_SERVICE || 'gmail',
-      auth: {
-        user: process.env.MAILER_EMAIL,
-        pass: process.env.MAILER_SECRET_KEY,
-      },
-    });
-
     const baseUrl = process.env.NEXT_APP_URL || 'http://localhost:3000';
 
-    await transporter.sendMail({
-      from: `"Aula Virtual" <${process.env.MAILER_EMAIL}>`,
+    const { data, error } = await resend.emails.send({
+      from: 'Aula Virtual <noreply@atutiempo.com.ar>',
       to,
       subject: '🎓 ¡Bienvenido al Aula Virtual!',
       html: `
@@ -71,7 +65,12 @@ async function sendWelcomeEmail(to: string, name: string) {
         </html>
       `,
     });
-    console.log(`✅ Email de bienvenida enviado a ${to}`);
+
+    if (error) {
+      console.error('❌ Error de Resend:', error);
+    } else {
+      console.log(`✅ Email de bienvenida enviado a ${to}. ID: ${data?.id}`);
+    }
   } catch (error) {
     console.error("❌ Error enviando email de bienvenida:", error);
   }

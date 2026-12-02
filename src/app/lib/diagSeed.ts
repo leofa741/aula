@@ -1,5 +1,5 @@
-// Preguntas de ejemplo para arrancar. Los fragmentos de código están en Java,
-// con sintaxis que también se lee bien desde C#.
+// Banco inicial: 12 preguntas por materia (4 por nivel de dificultad) para las 5 materias.
+// Los fragmentos de código están en Java, con sintaxis que también se lee bien desde C#.
 
 type Seed = {
   subject: string;
@@ -237,6 +237,474 @@ System.out.println(f(4));`,
     ],
     correct: 0,
     explanation: 'Toda función recursiva necesita un caso base (por ejemplo, if (n == 0) return 0;) que corte las llamadas.',
+  },
+  /* ───────── ALGORITMOS (ampliación) ───────── */
+  {
+    subject: 'algoritmos', topic: 'Bucles', level: 1, type: 'choice',
+    prompt: '¿Qué estructura usarías para repetir un bloque de instrucciones mientras se cumpla una condición?',
+    options: ['Un condicional if', 'Un bucle while', 'Una función', 'Un comentario'],
+    correct: 1,
+    explanation: 'El bucle while repite su bloque mientras la condición sea verdadera. El if solo decide si el bloque se ejecuta una vez.',
+  },
+  {
+    subject: 'algoritmos', topic: 'Arreglos', level: 2, type: 'predict',
+    prompt: '¿Qué imprime este código?',
+    code: `int[] v = {4, 8, 15};
+System.out.println(v[1] + v.length);`,
+    options: ['11', '9', '12', 'Error de compilación'],
+    correct: 0,
+    explanation: 'v[1] vale 8 (las posiciones empiezan en 0) y v.length vale 3. Entonces 8 + 3 = 11.',
+  },
+  {
+    subject: 'algoritmos', topic: 'Búsqueda y orden', level: 3, type: 'choice',
+    prompt: '¿Cuál es la complejidad aproximada del ordenamiento burbuja (bubble sort) en el peor caso?',
+    options: ['O(n)', 'O(log n)', 'O(n²)', 'O(1)'],
+    correct: 2,
+    explanation: 'Recorre la lista casi completa una vez por cada elemento, así que el trabajo crece con el cuadrado de n.',
+  },
+
+  /* ───────── POO (ampliación) ───────── */
+  {
+    subject: 'poo', topic: 'Clases y objetos', level: 1, type: 'choice',
+    prompt: '¿Cómo se llaman las acciones que puede realizar un objeto, definidas en su clase?',
+    options: ['Atributos', 'Métodos', 'Paquetes', 'Variables globales'],
+    correct: 1,
+    explanation: 'Los atributos guardan el estado del objeto y los métodos definen lo que puede hacer.',
+  },
+  {
+    subject: 'poo', topic: 'Herencia', level: 2, type: 'predict',
+    prompt: '¿Qué imprime este programa?',
+    code: `class Vehiculo {
+    String describir() { return "Vehículo"; }
+}
+class Moto extends Vehiculo { }
+
+Moto m = new Moto();
+System.out.println(m.describir());`,
+    options: ['Vehículo', 'Moto', 'null', 'Error de compilación: Moto no define describir'],
+    correct: 0,
+    explanation: 'Moto hereda describir() de Vehiculo, así que puede usarlo aunque no lo escriba.',
+  },
+  {
+    subject: 'poo', topic: 'Interfaces', level: 3, type: 'bug',
+    prompt: '¿Qué problema tiene este código?',
+    code: `interface Volador {
+    void volar();
+}
+
+class Pajaro implements Volador {
+    // sin métodos
+}`,
+    options: [
+      'Pajaro no implementa volar(), que la interfaz obliga a definir',
+      'Las interfaces no pueden tener métodos',
+      'implements solo se usa con clases abstractas',
+      'Falta un constructor',
+    ],
+    correct: 0,
+    explanation: 'Una clase que implementa una interfaz debe definir todos sus métodos (o declararse abstracta).',
+  },
+
+  /* ───────── PROGRAMACIÓN ESTRUCTURADA DE DATOS ───────── */
+  {
+    subject: 'estructurada', topic: 'Funciones', level: 1, type: 'choice',
+    prompt: '¿Para qué sirve dividir un programa en funciones?',
+    options: [
+      'Para reutilizar código y organizarlo en partes más simples',
+      'Para que el programa siempre corra más rápido',
+      'Para no tener que usar variables',
+      'Para evitar compilar el programa',
+    ],
+    correct: 0,
+    explanation: 'Las funciones agrupan una tarea con nombre propio: se reutilizan, se prueban por separado y el programa se lee mejor.',
+  },
+  {
+    subject: 'estructurada', topic: 'Arreglos', level: 1, type: 'choice',
+    prompt: '¿Qué es un arreglo (array)?',
+    options: [
+      'Una colección de elementos del mismo tipo, accesibles por su posición',
+      'Una función que ordena datos',
+      'Un tipo que guarda un único valor',
+      'Un bucle que recorre datos',
+    ],
+    correct: 0,
+    explanation: 'Un arreglo guarda varios valores del mismo tipo y se accede a cada uno con su índice.',
+  },
+  {
+    subject: 'estructurada', topic: 'Arreglos', level: 1, type: 'predict',
+    prompt: '¿Qué imprime este código?',
+    code: `int[] notas = {7, 9, 4};
+System.out.println(notas[0]);`,
+    options: ['7', '9', '4', 'Error de compilación'],
+    correct: 0,
+    explanation: 'Las posiciones empiezan en 0: notas[0] es el primer elemento, o sea 7.',
+  },
+  {
+    subject: 'estructurada', topic: 'Registros', level: 1, type: 'choice',
+    prompt: '¿Qué permite hacer un registro (o struct)?',
+    options: [
+      'Agrupar datos de distinto tipo bajo un mismo nombre, como nombre, edad y nota de un alumno',
+      'Repetir instrucciones varias veces',
+      'Guardar únicamente números',
+      'Ejecutar funciones en paralelo',
+    ],
+    correct: 0,
+    explanation: 'Un registro junta campos relacionados de tipos distintos en una sola unidad de datos.',
+  },
+  {
+    subject: 'estructurada', topic: 'Funciones', level: 2, type: 'predict',
+    prompt: '¿Qué imprime este código?',
+    code: `static int duplicar(int x) {
+    return x * 2;
+}
+
+int a = 5;
+duplicar(a);
+System.out.println(a);`,
+    options: ['10', '5', '0', 'Error de compilación'],
+    correct: 1,
+    explanation: 'La función recibe una copia de a y devuelve el doble, pero el resultado no se guarda en ningún lado. La variable a sigue valiendo 5.',
+  },
+  {
+    subject: 'estructurada', topic: 'Arreglos', level: 2, type: 'bug',
+    prompt: '¿Qué problema tiene este código?',
+    code: `int[] v = new int[3];
+v[3] = 10;`,
+    options: [
+      'El índice 3 está fuera de rango: un arreglo de 3 elementos tiene las posiciones 0, 1 y 2',
+      'Falta inicializar el arreglo con valores',
+      'int no puede guardarse en un arreglo',
+      'Los arreglos deben tener al menos 4 elementos',
+    ],
+    correct: 0,
+    explanation: 'Acceder a una posición inexistente provoca un error en ejecución (ArrayIndexOutOfBounds).',
+  },
+  {
+    subject: 'estructurada', topic: 'Pilas y colas', level: 2, type: 'choice',
+    prompt: '¿Qué estructura funciona con el principio LIFO: el último en entrar es el primero en salir?',
+    options: ['Cola', 'Pila', 'Registro', 'Matriz'],
+    correct: 1,
+    explanation: 'En una pila se apila y desapila siempre por el mismo extremo, como una pila de platos.',
+  },
+  {
+    subject: 'estructurada', topic: 'Funciones', level: 2, type: 'bug',
+    prompt: '¿Qué problema tiene esta función?',
+    code: `static int sumar(int a, int b) {
+    int resultado = a + b;
+}`,
+    options: [
+      'Declara que devuelve un int pero no tiene return',
+      'No se pueden declarar variables dentro de una función',
+      'int no puede ser el tipo de retorno',
+      'a y b deberían ser variables globales',
+    ],
+    correct: 0,
+    explanation: 'Una función con tipo de retorno debe devolver un valor en todos sus caminos: falta return resultado;.',
+  },
+  {
+    subject: 'estructurada', topic: 'Arreglos', level: 3, type: 'predict',
+    prompt: '¿Qué imprime este código?',
+    code: `int[][] m = { {1, 2, 3}, {4, 5, 6} };
+System.out.println(m[1][2] + m[0][0]);`,
+    options: ['7', '8', '6', 'Error de compilación'],
+    correct: 0,
+    explanation: 'm[1][2] es el tercer elemento de la segunda fila (6) y m[0][0] el primero de la primera fila (1). 6 + 1 = 7.',
+  },
+  {
+    subject: 'estructurada', topic: 'Listas', level: 3, type: 'choice',
+    prompt: '¿Qué ventaja tiene una lista enlazada frente a un arreglo?',
+    options: [
+      'Insertar o eliminar en el medio no obliga a mover todos los elementos',
+      'Acceder a la posición i siempre es más rápido',
+      'Usa siempre menos memoria',
+      'No necesita referencias entre elementos',
+    ],
+    correct: 0,
+    explanation: 'En una lista enlazada alcanza con reacomodar referencias. A cambio, llegar a la posición i exige recorrer la lista.',
+  },
+  {
+    subject: 'estructurada', topic: 'Pilas y colas', level: 3, type: 'predict',
+    prompt: '¿Qué imprime este pseudocódigo?',
+    code: `Cola c = nuevaCola();
+c.encolar(1);
+c.encolar(2);
+c.encolar(3);
+c.desencolar();
+imprimir(c.frente());`,
+    options: ['1', '2', '3', 'La cola queda vacía y no imprime nada'],
+    correct: 1,
+    explanation: 'Una cola es FIFO: desencolar saca el 1, el primero en entrar. Entonces el nuevo frente es el 2.',
+  },
+  {
+    subject: 'estructurada', topic: 'Pilas y colas', level: 3, type: 'choice',
+    prompt: '¿Qué estructura conviene para verificar que los paréntesis de una expresión estén balanceados?',
+    options: ['Una pila', 'Una cola', 'Un registro', 'Una matriz'],
+    correct: 0,
+    explanation: 'Cada paréntesis que abre se apila y cada uno que cierra desapila el último abierto: es justo el comportamiento LIFO.',
+  },
+
+  /* ───────── INFORMÁTICA 1 Y 2 ───────── */
+  {
+    subject: 'informatica', topic: 'Hardware', level: 1, type: 'choice',
+    prompt: '¿Qué componente ejecuta las instrucciones de los programas?',
+    options: ['CPU (procesador)', 'Disco rígido', 'Fuente de alimentación', 'Placa de red'],
+    correct: 0,
+    explanation: 'La CPU busca, interpreta y ejecuta las instrucciones. El disco guarda datos y la fuente alimenta el equipo.',
+  },
+  {
+    subject: 'informatica', topic: 'Sistemas operativos', level: 1, type: 'choice',
+    prompt: '¿Cuál es una función principal de un sistema operativo?',
+    options: [
+      'Administrar los recursos del equipo (memoria, procesador, archivos) y permitir ejecutar programas',
+      'Diseñar páginas web',
+      'Fabricar los componentes físicos',
+      'Reemplazar al procesador',
+    ],
+    correct: 0,
+    explanation: 'El sistema operativo es la capa que reparte los recursos y sirve de puente entre los programas y el hardware.',
+  },
+  {
+    subject: 'informatica', topic: 'Sistemas numéricos', level: 1, type: 'choice',
+    prompt: '¿Con qué sistema numérico trabajan internamente las computadoras?',
+    options: ['Decimal', 'Binario', 'Romano', 'Fraccionario'],
+    correct: 1,
+    explanation: 'Los circuitos distinguen dos estados (encendido y apagado), que se representan con 1 y 0: sistema binario.',
+  },
+  {
+    subject: 'informatica', topic: 'Software', level: 1, type: 'choice',
+    prompt: '¿Cuál de estas opciones es un lenguaje de programación?',
+    options: ['Java', 'HTTP', 'JPEG', 'Windows'],
+    correct: 0,
+    explanation: 'HTTP es un protocolo, JPEG un formato de imagen y Windows un sistema operativo.',
+  },
+  {
+    subject: 'informatica', topic: 'Sistemas numéricos', level: 2, type: 'choice',
+    prompt: '¿Cuánto vale 1011 (binario) expresado en decimal?',
+    options: ['11', '13', '10', '9'],
+    correct: 0,
+    explanation: 'De derecha a izquierda: 1×1 + 1×2 + 0×4 + 1×8 = 11.',
+  },
+  {
+    subject: 'informatica', topic: 'Redes', level: 2, type: 'choice',
+    prompt: '¿Para qué sirve una dirección IP?',
+    options: [
+      'Para identificar a un dispositivo dentro de una red',
+      'Para cifrar los archivos del disco',
+      'Para medir la velocidad del procesador',
+      'Para guardar el nombre de usuario',
+    ],
+    correct: 0,
+    explanation: 'La IP es la dirección que permite que los paquetes de datos lleguen al dispositivo correcto.',
+  },
+  {
+    subject: 'informatica', topic: 'Bases de datos', level: 2, type: 'predict',
+    prompt: '¿Qué devuelve esta consulta SQL?',
+    code: `SELECT nombre FROM alumnos WHERE edad > 20;`,
+    options: [
+      'Los nombres de los alumnos mayores de 20 años',
+      'Todos los datos de todos los alumnos',
+      'La cantidad de alumnos',
+      'Un error, porque falta ORDER BY',
+    ],
+    correct: 0,
+    explanation: 'SELECT elige la columna nombre y WHERE filtra solo las filas donde edad es mayor que 20.',
+  },
+  {
+    subject: 'informatica', topic: 'Sistemas operativos', level: 2, type: 'choice',
+    prompt: '¿Qué diferencia hay entre un programa y un proceso?',
+    options: [
+      'Un programa es el código guardado y un proceso es ese programa en ejecución',
+      'Son exactamente lo mismo',
+      'Un proceso es siempre un archivo en disco',
+      'Un programa solo existe en la memoria RAM',
+    ],
+    correct: 0,
+    explanation: 'El mismo programa puede ejecutarse varias veces a la vez, y cada ejecución es un proceso distinto.',
+  },
+  {
+    subject: 'informatica', topic: 'Hardware', level: 3, type: 'choice',
+    prompt: '¿Qué ventaja principal tiene la memoria caché?',
+    options: [
+      'Guarda datos usados con frecuencia para que el procesador acceda más rápido que a la RAM',
+      'Almacena archivos de forma permanente',
+      'Aumenta el espacio disponible en el disco',
+      'Reduce el consumo de la pantalla',
+    ],
+    correct: 0,
+    explanation: 'La caché es muy rápida y pequeña: evita que el procesador espere a la memoria principal.',
+  },
+  {
+    subject: 'informatica', topic: 'Bases de datos', level: 3, type: 'choice',
+    prompt: '¿Para qué sirve una clave primaria en una tabla?',
+    options: [
+      'Para identificar de forma única cada registro',
+      'Para cifrar los datos',
+      'Para ordenar siempre la tabla alfabéticamente',
+      'Para conectar la tabla con Internet',
+    ],
+    correct: 0,
+    explanation: 'La clave primaria no se repite ni puede ser nula, y permite que otras tablas hagan referencia a cada fila.',
+  },
+  {
+    subject: 'informatica', topic: 'Redes', level: 3, type: 'choice',
+    prompt: '¿Qué protocolo se usa para navegar páginas web de forma cifrada?',
+    options: ['HTTPS', 'FTP', 'SMTP', 'DHCP'],
+    correct: 0,
+    explanation: 'HTTPS es HTTP sobre una conexión cifrada. FTP transfiere archivos, SMTP envía correo y DHCP asigna direcciones IP.',
+  },
+  {
+    subject: 'informatica', topic: 'Sistemas numéricos', level: 3, type: 'choice',
+    prompt: '¿Cómo se escribe el número decimal 13 en binario?',
+    options: ['1101', '1011', '1110', '1001'],
+    correct: 0,
+    explanation: '13 = 8 + 4 + 1, es decir 1×8 + 1×4 + 0×2 + 1×1, que se escribe 1101.',
+  },
+
+  /* ───────── ARQUITECTURA DEL SOFTWARE ───────── */
+  {
+    subject: 'arquitectura', topic: 'Conceptos de arquitectura', level: 1, type: 'choice',
+    prompt: '¿Qué es la arquitectura de software?',
+    options: [
+      'La estructura de alto nivel de un sistema: sus componentes y cómo se relacionan',
+      'El diseño de la interfaz gráfica únicamente',
+      'El código de una sola función',
+      'La documentación del hardware',
+    ],
+    correct: 0,
+    explanation: 'La arquitectura define las decisiones grandes: qué partes tiene el sistema y cómo se comunican entre sí.',
+  },
+  {
+    subject: 'arquitectura', topic: 'Capas', level: 1, type: 'choice',
+    prompt: 'En una arquitectura en capas, ¿qué responsabilidad tiene la capa de presentación?',
+    options: [
+      'Mostrar información al usuario y recibir sus acciones',
+      'Guardar los datos en disco',
+      'Aplicar las reglas de negocio internas',
+      'Compilar el sistema',
+    ],
+    correct: 0,
+    explanation: 'La presentación se ocupa de la interfaz. Las reglas viven en la capa de negocio y el almacenamiento en la de datos.',
+  },
+  {
+    subject: 'arquitectura', topic: 'MVC', level: 1, type: 'choice',
+    prompt: 'En el patrón MVC, ¿qué representa el Modelo?',
+    options: [
+      'Los datos y las reglas de negocio',
+      'La pantalla que ve el usuario',
+      'El componente que recibe las peticiones y decide qué hacer',
+      'Únicamente la base de datos',
+    ],
+    correct: 0,
+    explanation: 'La Vista muestra, el Controlador coordina y el Modelo contiene los datos y la lógica del dominio.',
+  },
+  {
+    subject: 'arquitectura', topic: 'Calidad', level: 1, type: 'choice',
+    prompt: '¿Cuál de estos es un requisito no funcional?',
+    options: [
+      'El sistema debe responder en menos de 2 segundos',
+      'El usuario puede registrarse con su email',
+      'El sistema permite exportar un informe',
+      'El docente puede cargar notas',
+    ],
+    correct: 0,
+    explanation: 'Los requisitos no funcionales describen cómo debe comportarse el sistema (rendimiento, seguridad, disponibilidad), no qué funciones ofrece.',
+  },
+  {
+    subject: 'arquitectura', topic: 'Acoplamiento y cohesión', level: 2, type: 'choice',
+    prompt: '¿Qué busca un buen diseño en cuanto a acoplamiento y cohesión?',
+    options: [
+      'Bajo acoplamiento y alta cohesión',
+      'Alto acoplamiento y baja cohesión',
+      'Alto acoplamiento y alta cohesión',
+      'Ninguna de las dos importa',
+    ],
+    correct: 0,
+    explanation: 'Módulos poco dependientes entre sí (bajo acoplamiento) y con responsabilidades bien enfocadas (alta cohesión) son más fáciles de cambiar.',
+  },
+  {
+    subject: 'arquitectura', topic: 'Principios SOLID', level: 2, type: 'choice',
+    prompt: 'El principio de responsabilidad única (SRP) dice que una clase debe...',
+    options: [
+      'Tener una sola razón para cambiar',
+      'Tener un solo método',
+      'Heredar de una sola clase',
+      'Usarse una sola vez',
+    ],
+    correct: 0,
+    explanation: 'Si una clase mezcla varias responsabilidades, cualquier cambio en una puede romper las otras.',
+  },
+  {
+    subject: 'arquitectura', topic: 'Principios SOLID', level: 2, type: 'bug',
+    prompt: '¿Qué problema de diseño muestra esta clase?',
+    code: `class Pedido {
+    void confirmar() {
+        // valida los datos, calcula el total, guarda en la base,
+        // envía el email al cliente y genera el PDF de la factura
+    }
+}`,
+    options: [
+      'Hace demasiadas cosas: viola la responsabilidad única y es difícil de mantener y probar',
+      'Los métodos no pueden tener comentarios',
+      'Falta herencia obligatoriamente',
+      'confirmar debería ser siempre private',
+    ],
+    correct: 0,
+    explanation: 'Conviene separar validación, cálculo, persistencia, correo y facturación en componentes distintos.',
+  },
+  {
+    subject: 'arquitectura', topic: 'Capas', level: 2, type: 'choice',
+    prompt: '¿Qué ventaja ofrece separar un sistema en capas?',
+    options: [
+      'Se puede cambiar una capa (por ejemplo la base de datos) afectando poco a las demás',
+      'El sistema siempre es más rápido',
+      'No hace falta probar el código',
+      'Se elimina la necesidad de documentar',
+    ],
+    correct: 0,
+    explanation: 'Cada capa solo conoce a la de al lado, lo que reduce el impacto de los cambios.',
+  },
+  {
+    subject: 'arquitectura', topic: 'Patrones de diseño', level: 3, type: 'choice',
+    prompt: '¿Qué garantiza el patrón Singleton?',
+    options: [
+      'Que una clase tenga una única instancia y un punto de acceso global a ella',
+      'Que una clase pueda tener muchas instancias iguales',
+      'Que un objeto se cree copiando a otro',
+      'Que dos clases incompatibles puedan trabajar juntas',
+    ],
+    correct: 0,
+    explanation: 'Singleton controla que exista una sola instancia, por ejemplo la conexión a la base de datos. Copiar objetos es Prototype y compatibilizar clases es Adapter.',
+  },
+  {
+    subject: 'arquitectura', topic: 'Patrones de diseño', level: 3, type: 'choice',
+    prompt: 'Querés que un objeto avise automáticamente a otros cuando cambia su estado. ¿Qué patrón corresponde?',
+    options: ['Observer', 'Singleton', 'Adapter', 'Decorator'],
+    correct: 0,
+    explanation: 'En Observer los interesados se suscriben y reciben una notificación cada vez que el objeto observado cambia.',
+  },
+  {
+    subject: 'arquitectura', topic: 'Principios SOLID', level: 3, type: 'choice',
+    prompt: 'El principio de inversión de dependencias (DIP) propone que...',
+    options: [
+      'Los módulos de alto nivel dependan de abstracciones y no de implementaciones concretas',
+      'Las clases hijas puedan reemplazar a sus padres sin romper el programa',
+      'Una clase esté abierta a la extensión y cerrada a la modificación',
+      'Las interfaces sean pequeñas y específicas',
+    ],
+    correct: 0,
+    explanation: 'Depender de interfaces permite cambiar la implementación sin tocar el código que la usa. Las otras opciones describen LSP, OCP e ISP.',
+  },
+  {
+    subject: 'arquitectura', topic: 'Estilos arquitectónicos', level: 3, type: 'choice',
+    prompt: '¿Cuál es un desafío típico de los microservicios frente a un monolito?',
+    options: [
+      'Mayor complejidad operativa: comunicación entre servicios, despliegues y monitoreo',
+      'No se puede escalar cada parte por separado',
+      'Todo el sistema debe usar el mismo lenguaje',
+      'Un solo fallo siempre detiene todo el sistema',
+    ],
+    correct: 0,
+    explanation: 'Los microservicios permiten escalar y desplegar por separado, pero a cambio hay que coordinar muchos servicios que se hablan por red.',
   },
 ];
 

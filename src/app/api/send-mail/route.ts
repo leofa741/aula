@@ -1,6 +1,8 @@
 // app/api/send-mail/route.ts
 import { NextResponse } from 'next/server';
-import nodemailer from 'nodemailer';
+import { Resend } from 'resend';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 // ─────────────────────────────────────────────────────────────
 // 🔹 TIPOS PARA EL FORMULARIO DE CONTACTO DEL AULA VIRTUAL
@@ -10,7 +12,7 @@ interface ContactForm {
   email: string;
   role?: 'alumno' | 'profesor' | 'administrador';
   subject: 'soporte' | 'curso' | 'entrega' | 'sugerencia' | 'otro';
-  courseName?: string; // Opcional: Nombre del curso o módulo relacionado
+  courseName?: string;
   message: string;
 }
 
@@ -41,41 +43,42 @@ export async function POST(req: Request) {
       );
     }
 
-    // Configuración de Nodemailer
-    const transporter = nodemailer.createTransport({
-      service: process.env.MAILER_SERVICE || 'gmail',
-      host: process.env.MAILER_HOST,
-      port: parseInt(process.env.MAILER_PORT || '587'),
-      secure: process.env.MAILER_SECURE === 'true',
-      auth: {
-        user: process.env.MAILER_EMAIL,
-        pass: process.env.MAILER_SECRET_KEY,
-      },
-    });
-
-    // Verificar conexión
-    await transporter.verify();
-
     // Construir contenido del email
     const emailContent = buildEmailContent(body);
 
-     const mailOptions = {
-      from: `"A tus Tiempos" <${process.env.MAILER_EMAIL}>`, // ✅ Envía desde infoplataformaweb@gmail.com
-      to: process.env.MAILER_ADMIN_LOG || "gojijuabbe@gmail.com", // ✅ Llega a tu cuenta personal/admin
-      replyTo: email, // ✅ TRUCO: Al dar "Responder" en Gmail, se dirige al cliente que escribió
-      cc: process.env.MAILER_CC ? process.env.MAILER_CC.split(',').map((e: string) => e.trim()) : undefined,
+    // Email admin destino (fallback si no está en .env)
+    const adminEmail = process.env.MAILER_ADMIN_LOG || 'gojijuabbe@gmail.com';
+    
+    // Emails en copia (CC) si están configurados
+    const ccEmails = process.env.MAILER_CC 
+      ? process.env.MAILER_CC.split(',').map((e: string) => e.trim()) 
+      : undefined;
+
+    // 📧 Enviar con Resend
+    const { data, error } = await resend.emails.send({
+      from: 'Aula Virtual <noreply@atutiempo.com.ar>',
+      to: adminEmail,
+      replyTo: email,// ✅ Al dar "Responder" en Gmail, se dirige al cliente
+      cc: ccEmails,
       subject: `✨ Nueva consulta: ${subjectLabels[subject]} - ${name}`,
       html: emailContent,
       text: buildTextContent(body),
-    };
+    });
 
-    await transporter.sendMail(mailOptions);
+    if (error) {
+      console.error('❌ Error de Resend:', error);
+      return NextResponse.json(
+        { success: false, message: 'Error al enviar el mensaje.' },
+        { status: 500 }
+      );
+    }
 
-    console.log(`✅ Email de contacto enviado: ${subject} - ${email}`);
+    console.log(`✅ Email de contacto enviado: ${subject} - ${email}. ID: ${data?.id}`);
 
     return NextResponse.json({ 
       success: true, 
-      message: '¡Mensaje enviado correctamente! Te responderemos a la brevedad.' 
+      message: '¡Mensaje enviado correctamente! Te responderemos a la brevedad.',
+      emailId: data?.id
     });
 
   } catch (error) {

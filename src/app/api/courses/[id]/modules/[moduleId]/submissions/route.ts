@@ -4,13 +4,9 @@ import { authOptions } from '@/app/lib/auth';
 import connectDB from '@/app/lib/mongoose';
 import Course from '@/app/models/Course';
 import Submission from '@/app/models/Submission';
-import nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 
-
-
-
-
-
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 // ✅ GET: Obtener entregas de un módulo específico de un curso específico
 export async function GET(
@@ -20,11 +16,8 @@ export async function GET(
   try {
     await connectDB();
     
-    // Obtenemos AMBOS IDs de la URL
     const { id: courseId, moduleId } = await params;
 
-    // 🔒 CORRECCIÓN CRÍTICA: Filtramos POR AMBOS campos. 
-    // Así nunca traerá entregas de otro curso que casualmente tenga un "Módulo 1"
     const submissions = await Submission.find({
       courseId: courseId,
       moduleId: moduleId
@@ -37,8 +30,7 @@ export async function GET(
   }
 }
 
-// ... (aquí abajo deja tus funciones POST y PUT tal como las tenías, esas funcionan bien) ...
-
+// ✅ POST: Crear entrega y notificar al profesor
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string; moduleId: string }> }) {
   try {
     await connectDB();
@@ -56,16 +48,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       moduleId, courseId, studentId, studentName, studentEmail, deliveryLink, status: 'pendiente'
     });
 
-    // 📧 Notificar al profesor
+    // 📧 Notificar al profesor con Resend
     const professor = course.professor as any;
     if (professor?.email) {
-      const transporter = nodemailer.createTransport({
-        service: process.env.MAILER_SERVICE || 'gmail',
-        auth: { user: process.env.MAILER_EMAIL, pass: process.env.MAILER_SECRET_KEY },
-      });
-
-      await transporter.sendMail({
-        from: `"Aula Virtual" <${process.env.MAILER_EMAIL}>`,
+      const { error } = await resend.emails.send({
+        from: 'Aula Virtual <noreply@atutiempo.com.ar>',
         to: professor.email,
         subject: `📬 Nueva entrega en: ${course.title}`,
         html: `
@@ -80,6 +67,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           </div>
         `
       });
+      
+      if (error) console.error('Error enviando notificación al profesor:', error);
     }
 
     return NextResponse.json({ success: true, submission: newSubmission }, { status: 201 });
@@ -88,8 +77,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
 }
 
-
-
+// ✅ PUT: Actualizar estado de entrega y notificar al alumno con Resend
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string; moduleId: string; submissionId: string }> }) {
   try {
     await connectDB();
@@ -107,32 +95,33 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     submission.feedback = feedback || '';
     await submission.save();
 
-    // 📧 Notificar al alumno
+    // 📧 Notificar al alumno con Resend
     const student = submission.studentId as any;
-    const transporter = nodemailer.createTransport({
-      service: process.env.MAILER_SERVICE || 'gmail',
-      auth: { user: process.env.MAILER_EMAIL, pass: process.env.MAILER_SECRET_KEY },
-    });
-
-    const isApproved = status === 'aprobado';
-    await transporter.sendMail({
-      from: `"Aula Virtual" <${process.env.MAILER_EMAIL}>`,
-      to: student.email,
-      subject: `📚 Tu entrega ha sido ${isApproved ? 'Aprobada' : 'Revisada'}`,
-      html: `
-        <div style="font-family: sans-serif; background: #0f172a; color: #f1f5f9; padding: 20px; border-radius: 8px;">
-          <h2 style="color: ${isApproved ? '#10b981' : '#f43f5e'}">${isApproved ? '¡Aprobada! 🎉' : 'Requiere ajustes ⚠️'}</h2>
-          <p>Hola <strong>${student.name}</strong>,</p>
-          <p>Tu profesor ha revisado tu entrega.</p>
-          <div style="background: #1e293b; padding: 15px; border-left: 4px solid ${isApproved ? '#10b981' : '#f43f5e'}; margin: 20px 0;">
-            <strong>Devolución:</strong><br>"${feedback || 'Sin comentarios adicionales.'}"
+    if (student?.email) {
+      const isApproved = status === 'aprobado';
+      
+      const { error } = await resend.emails.send({
+        from: 'Aula Virtual <noreply@atutiempo.com.ar>',
+        to: student.email,
+        subject: `📚 Tu entrega ha sido ${isApproved ? 'Aprobada' : 'Revisada'}`,
+        html: `
+          <div style="font-family: sans-serif; background: #0f172a; color: #f1f5f9; padding: 20px; border-radius: 8px;">
+            <h2 style="color: ${isApproved ? '#10b981' : '#f43f5e'}">${isApproved ? '¡Aprobada! 🎉' : 'Requiere ajustes ⚠️'}</h2>
+            <p>Hola <strong>${student.name}</strong>,</p>
+            <p>Tu profesor ha revisado tu entrega.</p>
+            <div style="background: #1e293b; padding: 15px; border-left: 4px solid ${isApproved ? '#10b981' : '#f43f5e'}; margin: 20px 0;">
+              <strong>Devolución:</strong><br>"${feedback || 'Sin comentarios adicionales.'}"
+            </div>
           </div>
-        </div>
-      `
-    });
+        `
+      });
+
+      if (error) console.error('Error enviando notificación al alumno:', error);
+    }
 
     return NextResponse.json({ success: true, submission });
   } catch (error) {
+    console.error('Error al actualizar entrega:', error);
     return NextResponse.json({ error: 'Error interno' }, { status: 500 });
   }
 }

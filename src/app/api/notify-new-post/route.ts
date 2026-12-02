@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
-import nodemailer from 'nodemailer';
-import UserModel from '@/app/models/User'; // 👈 Asegúrate de que esta ruta sea la correcta a tu modelo
+import { Resend } from 'resend';
+import UserModel from '@/app/models/User';
 import connectDB from '@/app/lib/mongoose';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 interface PostNotification {
   postTitle: string;
@@ -27,51 +29,47 @@ export async function POST(req: Request) {
     const students = await UserModel.find({ 
       role: 'alumno', 
       isActive: true 
-      // paymentStatus: 'pagado' // 👈 DESCOMENTA ESTA LÍNEA si solo quieres avisar a los que ya pagaron
+      // paymentStatus: 'pagado' // 👈 DESCOMENTA si solo querés avisar a los que ya pagaron
     }).select('name email').lean();
 
     if (students.length === 0) {
       return NextResponse.json({ success: true, message: 'No hay alumnos activos para notificar.' });
     }
 
-    // 2. CONFIGURAR NODEMAILER (Usando tus variables de entorno)
-    const transporter = nodemailer.createTransport({
-      service: process.env.MAILER_SERVICE || 'gmail',
-      host: process.env.MAILER_HOST,
-      port: parseInt(process.env.MAILER_PORT || '587'),
-      secure: process.env.MAILER_SECURE === 'true',
-      auth: {
-        user: process.env.MAILER_EMAIL,
-        pass: process.env.MAILER_SECRET_KEY,
-      },
+    // 2. EXTRAER EMAILS VÁLIDOS
+    const studentEmails = students
+      .map((student: any) => student.email)
+      .filter((email: string) => email && email.includes('@'));
+
+    if (studentEmails.length === 0) {
+      return NextResponse.json({ success: true, message: 'No se encontraron emails válidos de alumnos.' });
+    }
+
+    // 3. ENVIAR CORREO MASIVO CON RESEND
+    // Resend permite enviar a múltiples destinatarios en un solo llamado
+    const { data, error } = await resend.emails.send({
+      from: 'Aula Virtual <noreply@atutiempo.com.ar>',
+      to: studentEmails,
+      subject: `📢 Nuevo material disponible: ${postTitle}`,
+      html: buildStudentEmailHTML('', postTitle, courseTitle, postUrl),
+      text: buildStudentTextContent('', postTitle, courseTitle, postUrl),
     });
 
-    await transporter.verify();
+    if (error) {
+      console.error('❌ Error de Resend:', error);
+      return NextResponse.json(
+        { success: false, message: 'Error al enviar las notificaciones.', error },
+        { status: 500 }
+      );
+    }
 
-    // 3. ENVIAR CORREOS EN PARALELO (Promise.allSettled evita que un fallo detenga a los demás)
-    const emailPromises = students.map(async (student: any) => {
-      const mailOptions = {
-        from: `"Aula Virtual" <${process.env.MAILER_EMAIL}>`,
-        to: student.email,
-        subject: `📢 Nuevo material disponible: ${postTitle}`,
-        html: buildStudentEmailHTML(student.name, postTitle, courseTitle, postUrl),
-        text: buildStudentTextContent(student.name, postTitle, courseTitle, postUrl),
-      };
-
-      return transporter.sendMail(mailOptions);
-    });
-
-    const results = await Promise.allSettled(emailPromises);
-
-    const successful = results.filter((r) => r.status === 'fulfilled').length;
-    const failed = results.filter((r) => r.status === 'rejected').length;
-
-    console.log(`✅ Notificación masiva enviada: ${successful} éxitos, ${failed} fallos.`);
+    console.log(`✅ Notificación masiva enviada a ${studentEmails.length} alumnos. ID: ${data?.id}`);
 
     return NextResponse.json({ 
       success: true, 
-      message: `Notificación enviada a ${successful} alumnos.`,
-      stats: { total: students.length, successful, failed }
+      message: `Notificación enviada a ${studentEmails.length} alumnos.`,
+      stats: { total: students.length, successful: studentEmails.length, failed: 0 },
+      emailId: data?.id
     });
 
   } catch (error) {
@@ -120,10 +118,10 @@ function buildStudentEmailHTML(studentName: string, postTitle: string, courseTit
         </div>
 
         <div style="${styles.content}">
-          <p style="${styles.greeting}">Hola, ${studentName || 'Alumno'}:</p>
+          <p style="${styles.greeting}">Hola${studentName ? `, ${studentName}` : ''}:</p>
           
           <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0 0 24px 0;">
-            Se ha publicado nuevo post. Te invitamos a revisarlo para continuar con tu aprendizaje.
+            Se ha publicado nuevo contenido en el aula virtual. Te invitamos a revisarlo para continuar con tu aprendizaje.
           </p>
 
           <div style="${styles.infoCard}">
@@ -159,9 +157,9 @@ function buildStudentTextContent(studentName: string, postTitle: string, courseT
 NUEVO MATERIAL DISPONIBLE - AULA VIRTUAL
 ========================================================
 
-Hola ${studentName || 'Alumno'},
+Hola${studentName ? `, ${studentName}` : ''},
 
-Se ha publicado nuevo contenido en tu curso.
+Se ha publicado nuevo contenido en el aula virtual.
 
 DETALLES:
 ${courseTitle ? `• Curso: ${courseTitle}` : ''}

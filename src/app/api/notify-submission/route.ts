@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import nodemailer from 'nodemailer';
+import { Resend } from 'resend';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 interface SubmissionNotification {
   professorEmail: string;
@@ -10,7 +12,7 @@ interface SubmissionNotification {
   moduleTitle: string;
   fileName: string;
   fileUrl: string;
-  classroomUrl: string; // URL para que el profesor vaya directo a corregir
+  classroomUrl: string;
 }
 
 export async function POST(req: Request) {
@@ -25,33 +27,30 @@ export async function POST(req: Request) {
       );
     }
 
-    // Configuración de Nodemailer (Reutilizando tus variables de entorno)
-    const transporter = nodemailer.createTransport({
-      service: process.env.MAILER_SERVICE || 'gmail',
-      host: process.env.MAILER_HOST,
-      port: parseInt(process.env.MAILER_PORT || '587'),
-      secure: process.env.MAILER_SECURE === 'true',
-      auth: {
-        user: process.env.MAILER_EMAIL,
-        pass: process.env.MAILER_SECRET_KEY,
-      },
-    });
-
-    await transporter.verify();
-
-    const mailOptions = {
-      from: `"Aula Virtual" <${process.env.MAILER_EMAIL}>`,
+    // 📧 Enviar notificación con Resend
+    const { data, error } = await resend.emails.send({
+      from: 'Aula Virtual <noreply@atutiempo.com.ar>',
       to: professorEmail,
       subject: `📚 Nueva entrega: ${moduleTitle} - ${studentName}`,
       html: buildPremiumEmailHTML(body),
       text: buildTextContent(body),
-    };
+    });
 
-    await transporter.sendMail(mailOptions);
+    if (error) {
+      console.error('❌ Error de Resend:', error);
+      return NextResponse.json(
+        { success: false, message: 'Error al enviar la notificación.', error },
+        { status: 500 }
+      );
+    }
 
-    console.log(`✅ Notificación de entrega enviada a: ${professorEmail}`);
+    console.log(`✅ Notificación de entrega enviada a: ${professorEmail}. ID: ${data?.id}`);
 
-    return NextResponse.json({ success: true, message: 'Notificación enviada correctamente' });
+    return NextResponse.json({ 
+      success: true, 
+      message: 'Notificación enviada correctamente',
+      emailId: data?.id 
+    });
 
   } catch (error) {
     console.error('❌ Error al enviar la notificación de entrega:', error);

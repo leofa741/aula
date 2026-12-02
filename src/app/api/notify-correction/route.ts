@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import nodemailer from 'nodemailer';
+import { Resend } from 'resend';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(req: Request) {
   try {
@@ -9,21 +11,10 @@ export async function POST(req: Request) {
     if (!studentEmail || !status) {
       return NextResponse.json({ success: false, message: 'Faltan datos' }, { status: 400 });
     }
-    
-
-    const transporter = nodemailer.createTransport({
-      service: process.env.MAILER_SERVICE || 'gmail',
-      host: process.env.MAILER_HOST,
-      port: parseInt(process.env.MAILER_PORT || '587'),
-      secure: process.env.MAILER_SECURE === 'true',
-      auth: {
-        user: process.env.MAILER_EMAIL,
-        pass: process.env.MAILER_SECRET_KEY,
-      },
-    });
 
     const isApproved = status === 'aprobado';
-    const statusColor = isApproved ? '#10b981' : '#f43f5e'; // Verde o Rojo
+    const statusColor = isApproved ? '#10b981' : '#f43f5e';
+    const statusGradientEnd = isApproved ? '#059669' : '#e11d48';
     const statusText = isApproved ? '¡Aprobada! 🎉' : 'Requiere ajustes ⚠️';
 
     const htmlContent = `
@@ -34,7 +25,7 @@ export async function POST(req: Request) {
         <style>
           body { font-family: system-ui, sans-serif; background-color: #0f172a; margin: 0; padding: 0; }
           .container { max-width: 600px; margin: 40px auto; background-color: #1e293b; border-radius: 16px; overflow: hidden; border: 1px solid #334155; }
-          .header { background: linear-gradient(135deg, ${statusColor} 0%, ${isApproved ? '#059669' : '#e11d48'} 100%); padding: 32px 24px; text-align: center; }
+          .header { background: linear-gradient(135deg, ${statusColor} 0%, ${statusGradientEnd} 100%); padding: 32px 24px; text-align: center; }
           .header h1 { color: #ffffff; font-size: 22px; font-weight: 700; margin: 0; }
           .content { padding: 32px 24px; color: #f1f5f9; }
           .feedback-box { background-color: #0f172a; border-left: 4px solid ${statusColor}; padding: 16px; border-radius: 0 8px 8px 0; margin: 20px 0; font-style: italic; color: #cbd5e1; }
@@ -68,16 +59,23 @@ export async function POST(req: Request) {
       </html>
     `;
 
-    await transporter.sendMail({
-      from: `"Aula Virtual" <${process.env.MAILER_EMAIL}>`,
+    const { data, error } = await resend.emails.send({
+      from: 'Aula Virtual <noreply@atutiempo.com.ar>',
       to: studentEmail,
       subject: `📚 Tu entrega ha sido ${isApproved ? 'Aprobada' : 'Revisada'}: ${moduleTitle}`,
       html: htmlContent,
     });
 
-    return NextResponse.json({ success: true });
+    if (error) {
+      console.error('❌ Error de Resend:', error);
+      return NextResponse.json({ success: false, message: 'Error al enviar la notificación.', error }, { status: 500 });
+    }
+
+    console.log(`✅ Notificación de corrección enviada a: ${studentEmail}. ID: ${data?.id}`);
+
+    return NextResponse.json({ success: true, emailId: data?.id });
   } catch (error) {
     console.error('Error enviando notificación de corrección:', error);
-    return NextResponse.json({ success: false }, { status: 500 });
+    return NextResponse.json({ success: false, message: 'Error interno del servidor.' }, { status: 500 });
   }
 }

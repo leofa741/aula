@@ -167,7 +167,8 @@ function EditorInner() {
           connectionMode={ConnectionMode.Loose}
           fitView
           fitViewOptions={{ padding: 0.2 }}
-          proOptions={{ hideAttribution: false }}
+          proOptions={{ hideAttribution: true }}
+
         >
           <Background gap={20} />
           <Controls showInteractive={false} />

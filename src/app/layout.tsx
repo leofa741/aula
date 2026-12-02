@@ -54,13 +54,20 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${montserrat.variable} dark`}
       suppressHydrationWarning={true}
     >
-      <head>
+       <head>
+        {/* 👇 AGREGA ESTO: Fuerza el fondo oscuro antes de que cargue Tailwind 👇 */}
+        <style>{`
+          body {
+            background-color:  #040d21 !important ;
+          }
+        `}</style>
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
 
+
       <body
-        className="bg-[#0d0d0d] text-white font-sans transition-colors duration-300"
+        className="bg-[#0d0d0d] text-white font-sans antialiased"
         style={{
           backgroundImage: `
             radial-gradient(circle at 50% 0%, #040d21 0%, transparent 40%),
@@ -126,7 +133,7 @@ export default function RootLayout({
               draggable
               pauseOnHover
               limit={3}
-              theme="light"
+              theme="dark"
               style={{ zIndex: 9999 }}
             />
           </main>

@@ -12,11 +12,7 @@ const NAV_H = 110;
 
 export default function EditorPooPage() {
   return (
-    <div
-      style={
-        { paddingTop: NAV_H, "--poo-offset": `${NAV_H}px` } as CSSProperties
-      }
-    >
+   <div style={{ paddingTop: NAV_H, "--poo-offset": `${NAV_H}px` } as React.CSSProperties}>
       <Editor />
     </div>
   );

@@ -208,6 +208,7 @@ export default function PanelGestionPage() {
   { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos-disponibles", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno"] },
   { title: "Ide y Compilador en la Nube", description: "Escribe, compila y ejecuta código en tu navegador.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/ide", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
   { title: "Editor Poo", description: "Arma clases y relaciones arrastrando piezas y mira el código generado.", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-poo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+  { title: "Editor de Diagramas de Flujo", description: "Crea diagramas de flujo y genera código automáticamente.", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-flujo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
 
   // ✅ NUEVO: Diagnóstico de conocimientos (alumnos y docentes)
   { title: "Diagnóstico de Conocimientos", description: "Descubre qué sabes y por dónde empezar, sin nota.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/diagnostico", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },

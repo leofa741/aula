@@ -130,11 +130,7 @@ function buildStudentEmailHTML(studentName: string, postTitle: string, courseTit
             <p style="${styles.value}">${postTitle}</p>
           </div>
 
-          <div style="${styles.buttonContainer}">
-            <a href="${postUrl}" style="${styles.button}">
-              Acceder al Material
-            </a>
-          </div>
+         
         </div>
 
         <div style="${styles.footer}">

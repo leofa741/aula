@@ -125,10 +125,10 @@ function Editor() {
 
   return (
     // Ajustá "pt-20" / "5rem" según la altura de tu navbar
-    <div className="flex h-screen flex-col bg-slate-950 pt-20 text-white">
+    <div className="flex h-screen flex-col bg-slate-950 pt-10 text-white">
       {/* Barra superior */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-2">
-        <Link href="/aula/panel" className="mr-2 flex items-center gap-2 text-sm text-slate-400 hover:text-white">
+        <Link href="/gestion" className="mr-2 flex items-center gap-2 text-sm text-slate-400 hover:text-white">
           <FaArrowLeft /> Panel
         </Link>
         <h1 className="mr-4 text-lg font-bold">Editor de Diagramas de Flujo</h1>

@@ -15,7 +15,8 @@ import {
   FaCalendarAlt,
   FaVideo,
   FaLightbulb, // ✅ Agregado
-  FaComments
+  FaComments,
+  FaEnvelope
 } from 'react-icons/fa';
 
 const theme = {
@@ -232,6 +233,15 @@ export default function PanelGestionPage() {
     available: true,
     roles: ["alumno", "profesor", "admin", "superadmin"]
   },
+  {
+  title: "Enviar Correos",
+  description: "Envía mensajes a alumnos de tus cursos de forma individual o masiva.",
+  icon: <FaEnvelope className="w-6 h-6" />,
+  href: "/admin/enviar-correos",
+  color: "from-rose-600 to-pink-600",
+  available: true,
+  roles: ["profesor", "admin", "superadmin"]
+},
   { title: "Tareas y Calificaciones", description: "Revisa entregas de alumnos y gestiona calificaciones.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/tareas", color: "from-amber-500 to-orange-600", available: false, roles: ["alumno", "profesor", "admin", "superadmin"] }
 ];
 

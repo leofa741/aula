@@ -1,6 +1,7 @@
 // components/editor-flujo/codegen.ts
 // Convierte el grafo (nodos + conexiones) en código estructurado.
 
+
 export type Lang = 'c' | 'java' | 'python' | 'javascript';
 
 export interface GNode { id: string; type?: string; data: any }
@@ -67,6 +68,15 @@ function lineText(s: Line, L: Lang): string[] {
     if (L === 'python') return [`print(${toPy(e)})`];
     return [`console.log(${e});`];
   }
+
+    // ✅ Si es documento, lo renderizamos como comentario o salida especial
+  if (s.tag === 'document') {
+    const doc = raw || 'documento';
+    if (L === 'python') return [`# 📄 Generar documento: ${doc}`];
+    if (L === 'javascript') return [`// 📄 Generar documento: ${doc}`];
+    return [`/* 📄 Generar documento: ${doc} */`];
+  }
+
 
   // proceso: permite varias sentencias separadas por ';'
   return raw
@@ -285,6 +295,14 @@ export function generateCode(nodes: GNode[], edges: GEdge[], lang: Lang) {
             break;
           }
           res.push({ t: 'line', kind: n.type!, raw: label, tag: n.data?.tag });
+          cur = nextOf(cur);
+          break;
+        }
+        // ✅ NUEVO: Nodo Documento
+        case 'document': {
+          // En la mayoría de lenguajes, un "documento" se traduce como una salida especial
+          // o como un comentario. Lo tratamos como output pero con marca especial.
+          res.push({ t: 'line', kind: 'output', raw: label, tag: 'document' });
           cur = nextOf(cur);
           break;
         }

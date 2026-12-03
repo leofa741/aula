@@ -123,6 +123,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         console.error('⚠️ Error enviando email (no crítico):', emailError);
       }
     }
+    
 
     return NextResponse.json({ success: true, submission: newSubmission }, { status: 201 });
   } catch (error: any) {

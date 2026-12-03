@@ -112,6 +112,35 @@ export function DecisionNode({ id, data }: NodeProps) {
     </div>
   );
 }
+// ✅ NUEVO: Nodo Documento (hoja con borde inferior ondulado)
+export function DocumentNode({ id, data }: NodeProps) {
+  const d = data as any;
+  return (
+    <div className="relative w-48">
+      {/* SVG con forma de documento (onda abajo) */}
+      <svg
+        className="absolute inset-0 h-full w-full"
+        viewBox="0 0 200 100"
+        preserveAspectRatio="none"
+        style={{ overflow: 'visible' }}
+      >
+        <path
+          d="M 0,0 L 200,0 L 200,85 Q 175,95 150,85 Q 125,75 100,85 Q 75,95 50,85 Q 25,75 0,85 Z"
+          fill="#0f172a"
+          stroke="#06b6d4"
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <div className="relative px-3 pt-2 pb-4">
+        <div className={badge}>Documento</div>
+        <Label id={id} value={d.label} placeholder='ej: "factura.pdf"' />
+      </div>
+      <InHandles />
+      <OutHandles />
+    </div>
+  );
+}
 
 export function SwitchNode({ id, data }: NodeProps) {
   const d = data as any;
@@ -177,4 +206,5 @@ export const nodeTypes = {
   output: OutputNode,
   decision: DecisionNode,
   switch: SwitchNode,
+  document: DocumentNode, // ✅ NUEVO
 };

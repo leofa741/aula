@@ -25,6 +25,10 @@ import { FaArrowLeft, FaCopy, FaDownload, FaTrash } from 'react-icons/fa';
 import { nodeTypes } from './nodes';
 import { TEMPLATES, edgeBase } from './templates';
 import { generateCode, LANG_EXT, type Lang } from './codegen';
+import { AdjustableEdge } from './CustomEdge';
+
+// ✅ Tipo de edge con los datos que usa AdjustableEdge
+type FlowEdge = Edge<{ label?: string; chX?: number }>;
 
 const PALETTE = [
   { type: 'start', label: 'Inicio', data: {} },
@@ -34,8 +38,11 @@ const PALETTE = [
   { type: 'process', label: 'Actualización (for)', data: { label: 'i++', tag: 'update' } },
   { type: 'input', label: 'Entrada', data: { label: 'x' } },
   { type: 'output', label: 'Salida', data: { label: 'x' } },
+  { type: 'document', label: '📄 Documento', data: { label: '' } },
   { type: 'decision', label: 'Decisión / Condición', data: { label: 'x > 0' } },
   { type: 'switch', label: 'Switch', data: { label: 'x', cases: ['1', '2'] } },
+  { type: 'comment', label: 'Comentario', data: { label: 'Comentario' } },
+  { type: 'subflow', label: 'Subflujo', data: { label: 'Subflujo' } },
 ];
 
 const LANGS: { id: Lang; label: string }[] = [
@@ -44,6 +51,10 @@ const LANGS: { id: Lang; label: string }[] = [
   { id: 'python', label: 'Python' },
   { id: 'javascript', label: 'JavaScript' },
 ];
+
+const edgeTypes = {
+  custom: AdjustableEdge,
+};
 
 let counter = 1000;
 const newId = () => `n${counter++}`;
@@ -56,7 +67,10 @@ function Editor() {
   }, [status, router]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(TEMPLATES.for.nodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(TEMPLATES.for.edges);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<FlowEdge>(
+    TEMPLATES.for.edges.map((e) => ({ ...edgeBase, ...e, type: 'custom' } as FlowEdge))
+  );
+
   const { screenToFlowPosition, fitView } = useReactFlow();
   const [lang, setLang] = useState<Lang>('c');
   const [copied, setCopied] = useState(false);
@@ -69,7 +83,17 @@ function Editor() {
   const onConnect = useCallback(
     (c: Connection) => {
       const label = c.sourceHandle === 'yes' ? 'Sí' : c.sourceHandle === 'no' ? 'No' : undefined;
-      setEdges((eds) => addEdge({ ...c, ...edgeBase, label }, eds));
+      setEdges((eds) =>
+        addEdge(
+          {
+            ...c,
+            type: 'custom',
+            data: { label },
+            markerEnd: 'arrow',
+          } as FlowEdge,
+          eds
+        )
+      );
     },
     [setEdges]
   );
@@ -99,7 +123,8 @@ function Editor() {
   const loadTemplate = (key: string) => {
     const t = TEMPLATES[key];
     setNodes(t.nodes);
-    setEdges(t.edges);
+    // ✅ Mapear edges para que tengan type: 'custom' y markerEnd
+    setEdges(t.edges.map((e) => ({ ...edgeBase, ...e, type: 'custom', markerEnd: 'arrow' } as FlowEdge)));
     setTimeout(() => fitView({ padding: 0.2 }), 50);
   };
 
@@ -124,7 +149,6 @@ function Editor() {
   };
 
   return (
-    // Ajustá "pt-20" / "5rem" según la altura de tu navbar
     <div className="flex h-screen flex-col bg-slate-950 pt-10 text-white">
       {/* Barra superior */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-2">
@@ -172,6 +196,7 @@ function Editor() {
             <br />• Para un <b>for</b>: Inicialización → Decisión → … → Actualización → vuelve a la Decisión.
             <br />• Para <b>do-while</b>: la Decisión vuelve al primer nodo del cuerpo.
             <br />• Seleccioná y presioná <kbd>Supr</kbd> para borrar.
+            <br />• <b>Arrastrá el handle violeta</b> de las líneas para acomodarlas.
           </p>
         </aside>
 
@@ -186,13 +211,31 @@ function Editor() {
             onDrop={onDrop}
             onDragOver={onDragOver}
             nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
             deleteKeyCode={['Backspace', 'Delete']}
             fitView
-             proOptions={{ hideAttribution: true }}
+            proOptions={{ hideAttribution: true }}
           >
             <Background gap={20} />
             <Controls />
             <MiniMap pannable zoomable className="!bg-slate-900" />
+            
+            {/* ✅ Definición del marker de flecha */}
+            <svg style={{ position: 'absolute', top: 0, left: 0, width: 0, height: 0 }}>
+              <defs>
+                <marker
+                  id="arrow"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
+                </marker>
+              </defs>
+            </svg>
           </ReactFlow>
         </div>
 

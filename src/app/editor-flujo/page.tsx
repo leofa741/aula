@@ -13,6 +13,7 @@ export default function EditorFlujoPage() {
    return (
      <div style={{ paddingTop: NAV_H, "--poo-offset": `${NAV_H}px` } as React.CSSProperties}>
       <FlowEditor />
+      
     </div>
   );
 }

@@ -27,8 +27,11 @@ import { TEMPLATES, edgeBase } from './templates';
 import { generateCode, LANG_EXT, type Lang } from './codegen';
 import { AdjustableEdge } from './CustomEdge';
 
-// ✅ Tipo de edge con los datos que usa AdjustableEdge
-type FlowEdge = Edge<{ label?: string; chX?: number }>;
+type FlowEdge = Edge<{ 
+  label?: string; 
+  chX1?: number;  // ✅ Primer handle
+  chX2?: number;  // ✅ Segundo handle
+}>;
 
 const PALETTE = [
   { type: 'start', label: 'Inicio', data: {} },

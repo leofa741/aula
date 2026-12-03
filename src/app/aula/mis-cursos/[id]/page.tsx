@@ -3,7 +3,7 @@
 import { useSession } from 'next-auth/react';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { FaArrowLeft, FaSpinner, FaVideo, FaFileAlt, FaExternalLinkAlt, FaLightbulb, FaCheckCircle, FaQuoteLeft, FaLink, FaExternalLinkAlt as FaExtLink, FaFilePdf } from 'react-icons/fa';
+import { FaArrowLeft, FaSpinner, FaVideo, FaFileAlt, FaExternalLinkAlt, FaLightbulb, FaCheckCircle, FaLock, FaLink, FaExternalLinkAlt as FaExtLink, FaFilePdf, FaUpload, FaEye, FaDownload } from 'react-icons/fa';
 import Swal from 'sweetalert2';
 
 const theme = { bg: 'bg-slate-950', bgCard: 'bg-slate-900/80', border: 'border-slate-700/50', textPrimary: 'text-white', textSecondary: 'text-slate-400' };
@@ -14,8 +14,9 @@ interface Module {
   description: string;
   content: string;
   links: string[];
-  pdfs?: string[]; // ✅ Agregado para soportar PDFs
-  type: 'texto' | 'video' | 'enlace' | 'pdf'; // ✅ Agregado 'pdf'
+  pdfs?: string[];
+  pdfNames?: string[]; // ✅ Nombres originales de los PDFs
+  type: 'texto' | 'video' | 'enlace' | 'pdf';
   order: number;
   assignmentType?: 'todos' | 'especificos' | 'grupo';
   assignedStudentIds?: string[];
@@ -26,6 +27,8 @@ interface Submission {
   status: 'pendiente' | 'aprobado' | 'rechazado';
   feedback?: string;
   deliveryLink?: string;
+  deliveryFile?: string;
+  deliveryFileName?: string;
   submittedAt: string;
 }
 
@@ -41,6 +44,8 @@ export default function StudentCourseDetailPage() {
   const [submissions, setSubmissions] = useState<Record<string, Submission | null>>({});
   const [submitting, setSubmitting] = useState(false);
   const [deliveryLink, setDeliveryLink] = useState('');
+  const [deliveryFile, setDeliveryFile] = useState<File | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
 
   useEffect(() => {
     if (status === 'unauthenticated') router.push('/login');
@@ -83,14 +88,86 @@ export default function StudentCourseDetailPage() {
     if (status === 'authenticated' && courseId && session?.user?.id) fetchData();
   }, [status, courseId, session?.user?.id, session?.user?.email, router]);
 
+  // ✅ Verificar si un módulo está desbloqueado
+  const isModuleUnlocked = (moduleOrder: number): boolean => {
+    if (moduleOrder === 1) return true; // El primero siempre está disponible
+    
+    // Buscar el módulo anterior
+    const previousModule = modules.find(m => m.order === moduleOrder - 1);
+    if (!previousModule) return true;
+    
+    const previousModuleId = previousModule._id || String(previousModule.order);
+    const previousSubmission = submissions[previousModuleId];
+    
+    // Está desbloqueado si el anterior está aprobado
+    return previousSubmission?.status === 'aprobado';
+  };
+
+  // ✅ Registrar actividad
+  const logActivity = async (moduleId: string, type: string, description: string) => {
+    try {
+      await fetch(`/api/courses/${courseId}/modules/${moduleId}/activity`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, description }),
+      });
+    } catch (error) {
+      console.error('Error al registrar actividad:', error);
+    }
+  };
+
+  // ✅ Descargar PDF con tracking
+  const handleDownloadPdf = async (moduleId: string, pdfUrl: string, fileName: string) => {
+    await logActivity(moduleId, 'download', `Descargó: ${fileName}`);
+    window.open(`/api/download?url=${encodeURIComponent(pdfUrl)}&filename=${encodeURIComponent(fileName)}`, '_blank');
+  };
+
+  // ✅ Subir archivo PDF
+  const handleFileUpload = async (moduleId: string): Promise<string | null> => {
+    if (!deliveryFile) return null;
+    
+    setUploadingFile(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', deliveryFile);
+
+      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      if (!res.ok) throw new Error('Error al subir el archivo');
+      
+      const data = await res.json();
+      return data.url; // URL del archivo subido
+    } catch (error) {
+      throw error;
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+
+  // ✅ Enviar entrega (con link y/o archivo)
   const handleComplete = async (moduleId: string) => {
-    if (!deliveryLink.trim()) {
-      Swal.fire({ icon: 'warning', title: 'Falta el enlace', text: 'Por favor, pega el enlace a tu resolución (Drive, Docs, GitHub, etc.).', background: '#0f172a', color: '#f1f5f9', confirmButtonColor: '#ef4444' });
+    if (!deliveryLink.trim() && !deliveryFile) {
+      Swal.fire({ 
+        icon: 'warning', 
+        title: 'Falta la entrega', 
+        text: 'Pegá un enlace o subí un archivo PDF.', 
+        background: '#0f172a', 
+        color: '#f1f5f9', 
+        confirmButtonColor: '#ef4444' 
+      });
       return;
     }
 
     setSubmitting(true);
     try {
+      let fileUrl = null;
+      let fileName = null;
+
+      // Subir archivo si existe
+      if (deliveryFile) {
+        fileUrl = await handleFileUpload(moduleId);
+        fileName = deliveryFile.name;
+      }
+
       const res = await fetch(`/api/courses/${courseId}/modules/${moduleId}/submissions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -98,20 +175,42 @@ export default function StudentCourseDetailPage() {
           studentId: session?.user?.id,
           studentName: session?.user?.name,
           studentEmail: session?.user?.email,
-          deliveryLink: deliveryLink.trim()
+          deliveryLink: deliveryLink.trim() || null,
+          deliveryFile: fileUrl,
+          deliveryFileName: fileName
         }),
       });
+
       if (res.ok) {
         const data = await res.json();
         setSubmissions(prev => ({ ...prev, [moduleId]: data.submission }));
         setDeliveryLink('');
-        Swal.fire({ icon: 'success', title: '¡Entregado!', text: 'Tu profesor ha sido notificado y revisará tu resolución.', background: '#0f172a', color: '#f1f5f9', confirmButtonColor: '#10b981', timer: 3000, showConfirmButton: false });
+        setDeliveryFile(null);
+        Swal.fire({ 
+          icon: 'success', 
+          title: '¡Entregado!', 
+          text: 'Tu profesor ha sido notificado.', 
+          background: '#0f172a', 
+          color: '#f1f5f9', 
+          confirmButtonColor: '#10b981', 
+          timer: 3000, 
+          showConfirmButton: false 
+        });
       } else {
         throw new Error('No se pudo registrar la entrega');
       }
     } catch (error: any) {
-      Swal.fire({ icon: 'error', title: 'Error', text: error.message, background: '#0f172a', color: '#f1f5f9', confirmButtonColor: '#ef4444' });
-    } finally { setSubmitting(false); }
+      Swal.fire({ 
+        icon: 'error', 
+        title: 'Error', 
+        text: error.message, 
+        background: '#0f172a', 
+        color: '#f1f5f9', 
+        confirmButtonColor: '#ef4444' 
+      });
+    } finally { 
+      setSubmitting(false); 
+    }
   };
 
   if (status === 'loading' || loading) {
@@ -135,142 +234,192 @@ export default function StudentCourseDetailPage() {
 
         <div className="space-y-6">
           {modules.length === 0 ? (
-            <div className={`${theme.bgCard} border ${theme.border} rounded-2xl p-8 text-center`}><p className="text-slate-400">No hay contenido disponible para ti en este curso.</p></div>
+            <div className={`${theme.bgCard} border ${theme.border} rounded-2xl p-8 text-center`}><p className="text-slate-400">No hay contenido disponible.</p></div>
           ) : (
             modules.map((module) => {
               const moduleId = module._id || String(module.order);
               const mySubmission = submissions[moduleId];
+              const unlocked = isModuleUnlocked(module.order);
 
               return (
-                <div key={moduleId} className={`${theme.bgCard} border ${theme.border} rounded-xl p-6 hover:border-emerald-500/30 transition-colors`}>
+                <div key={moduleId} className={`${theme.bgCard} border ${unlocked ? theme.border : 'border-slate-800 opacity-60'} rounded-xl p-6 transition-colors`}>
                   <div className="flex items-start gap-4">
+                    {/* Ícono de estado */}
                     <div className="w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center text-xl flex-shrink-0 border border-slate-700">
-                      {module.type === 'video' ? <FaVideo className="text-red-500" /> : module.type === 'enlace' ? <FaLink className="text-blue-400" /> : module.type === 'pdf' ? <FaFilePdf className="text-rose-500" /> : <FaFileAlt className="text-slate-400" />}
+                      {!unlocked ? (
+                        <FaLock className="text-slate-600" />
+                      ) : module.type === 'video' ? (
+                        <FaVideo className="text-red-500" />
+                      ) : module.type === 'enlace' ? (
+                        <FaLink className="text-blue-400" />
+                      ) : module.type === 'pdf' ? (
+                        <FaFilePdf className="text-rose-500" />
+                      ) : (
+                        <FaFileAlt className="text-slate-400" />
+                      )}
                     </div>
+
                     <div className="flex-1">
+                      {/* Header del módulo */}
                       <div className="flex items-center gap-2 mb-1">
                         <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">Módulo {module.order}</span>
                         <span className="text-[10px] uppercase tracking-wider text-slate-500 border border-slate-700 px-1.5 py-0.5 rounded">{module.type}</span>
+                        {!unlocked && (
+                          <span className="text-[10px] uppercase tracking-wider text-slate-500 bg-slate-800 px-2 py-0.5 rounded flex items-center gap-1">
+                            <FaLock className="w-2.5 h-2.5" /> Bloqueado
+                          </span>
+                        )}
                         {mySubmission?.status === 'aprobado' && (
                           <span className="text-[10px] uppercase tracking-wider text-emerald-400 border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 rounded flex items-center gap-1">
                             <FaCheckCircle className="w-2.5 h-2.5" /> Aprobado
                           </span>
                         )}
                       </div>
+
                       <h3 className="text-lg font-semibold text-white mb-1">{module.title}</h3>
                       {module.description && <p className="text-sm text-slate-400 mb-3">{module.description}</p>}
 
-                      <div className="mt-3 space-y-4">
-                        {module.type === 'texto' && module.content && (
-                          <div className="p-4 rounded-lg bg-slate-950/50 border border-slate-800 text-sm text-slate-300 whitespace-pre-wrap">{module.content}</div>
-                        )}
-                        
-                        {/* ✅ Renderizado de PDFs, Videos y Enlaces */}
-                        {(module.type === 'video' || module.type === 'enlace' || module.type === 'pdf') && (
-                          <div className="space-y-2">
-                            {/* Renderizar PDFs */}
-                            {module.type === 'pdf' && module.pdfs && module.pdfs.length > 0 && (
-                              module.pdfs.map((pdfUrl: string, idx: number) => {
-                                const fileName = pdfUrl.split('/').pop() || 'documento.pdf';
+                      {/* Contenido (solo si está desbloqueado) */}
+                      {unlocked && (
+                        <div className="mt-3 space-y-4">
+                          {module.type === 'texto' && module.content && (
+                            <div className="p-4 rounded-lg bg-slate-950/50 border border-slate-800 text-sm text-slate-300 whitespace-pre-wrap">{module.content}</div>
+                          )}
+                          
+                          {/* PDFs */}
+                          {module.type === 'pdf' && module.pdfs && module.pdfs.length > 0 && (
+                            <div className="space-y-2">
+                              {module.pdfs.map((pdfUrl: string, idx: number) => {
+                                const fileName = (module.pdfNames && module.pdfNames[idx]) || `documento_${idx + 1}.pdf`;
                                 return (
-                                  <a 
-                                    key={idx} 
-                                    href={`/api/download?url=${encodeURIComponent(pdfUrl)}&filename=${encodeURIComponent(fileName)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                                  <button
+                                    key={idx}
+                                    onClick={() => handleDownloadPdf(moduleId, pdfUrl, fileName)}
                                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border bg-rose-500/10 border-rose-500/20 text-rose-400 hover:bg-rose-500/20 transition-all text-sm font-semibold w-full sm:w-auto"
                                   >
                                     <FaFilePdf className="w-4 h-4" />
-                                    Descargar PDF {(module.pdfs?.length ?? 0) > 1 ? idx + 1 : ''}
-                                  </a>
+                                    Descargar: {fileName}
+                                  </button>
                                 );
-                              })
-                            )}
-
-                            {/* Renderizar Links (Video/Enlace) */}
-                            {(module.type === 'video' || module.type === 'enlace') && module.links && module.links.length > 0 && module.links.some((l: string) => l.trim() !== '') ? (
-                              module.links.filter((l: string) => l.trim() !== '').map((link: string, idx: number) => {
-                                const totalValid = module.links.filter((l: string) => l.trim() !== '').length;
-                                return (
-                                  <a 
-                                    key={idx} 
-                                    href={link} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer" 
-                                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all text-sm font-semibold w-full sm:w-auto ${
-                                      module.type === 'video' 
-                                        ? 'bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20' 
-                                        : 'bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20'
-                                    }`}
-                                  >
-                                    {module.type === 'video' ? <FaVideo className="w-4 h-4" /> : <FaExtLink className="w-4 h-4" />}
-                                    {module.type === 'video' 
-                                      ? `Ver Video ${totalValid > 1 ? idx + 1 : ''}` 
-                                      : `Abrir Enlace ${totalValid > 1 ? idx + 1 : ''}`
-                                    }
-                                  </a>
-                                );
-                              })
-                            ) : (module.type === 'video' || module.type === 'enlace') && module.content && module.content.trim().startsWith('http') ? (
-                              <a 
-                                href={module.content} 
-                                target="_blank" 
-                                rel="noopener noreferrer" 
-                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all text-sm font-semibold w-full sm:w-auto ${
-                                  module.type === 'video' 
-                                    ? 'bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20' 
-                                    : 'bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20'
-                                }`}
-                              >
-                                {module.type === 'video' ? <FaVideo className="w-4 h-4" /> : <FaExtLink className="w-4 h-4" />}
-                                {module.type === 'video' ? 'Ver Video' : 'Abrir Enlace Externo'}
-                              </a>
-                            ) : null}
-                          </div>
-                        )}
-
-                        {/* Zona de Entrega del Alumno */}
-                        {mySubmission ? (
-                          <div className="p-4 rounded-lg bg-slate-950/50 border border-slate-800 space-y-3">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className={`px-2 py-1 rounded text-xs font-bold ${mySubmission.status === 'aprobado' ? 'bg-emerald-500/20 text-emerald-400' : mySubmission.status === 'rechazado' ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-400'}`}>
-                                Estado: {mySubmission.status.toUpperCase()}
-                              </span>
-                              <span className="text-slate-500 text-xs">{new Date(mySubmission.submittedAt).toLocaleDateString()}</span>
+                              })}
                             </div>
-                            {mySubmission.deliveryLink && (
-                              <a href={mySubmission.deliveryLink} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 hover:underline flex items-center gap-1">
-                                <FaExtLink className="w-3 h-3" /> Ver mi enlace de entrega
-                              </a>
-                            )}
-                            {mySubmission.feedback && (
-                              <div className="p-3 rounded bg-violet-500/10 border border-violet-500/20">
-                                <p className="text-xs text-violet-300 font-semibold mb-1 flex items-center gap-1"><FaLightbulb className="w-3 h-3"/> Devolución del Profesor:</p>
-                                <p className="text-sm text-slate-300 italic">"{mySubmission.feedback}"</p>
+                          )}
+
+                          {/* Links */}
+                          {(module.type === 'video' || module.type === 'enlace') && module.links && module.links.length > 0 && (
+                            <div className="space-y-2">
+                              {module.links.filter((l: string) => l.trim() !== '').map((link: string, idx: number) => (
+                                <a
+                                  key={idx}
+                                  href={link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => logActivity(moduleId, 'link_open', `Abrió enlace ${idx + 1}`)}
+                                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all text-sm font-semibold w-full sm:w-auto ${
+                                    module.type === 'video' ? 'bg-red-500/10 border-red-500/20 text-red-400' : 'bg-blue-500/10 border-blue-500/20 text-blue-400'
+                                  }`}
+                                >
+                                  {module.type === 'video' ? <FaVideo className="w-4 h-4" /> : <FaExtLink className="w-4 h-4" />}
+                                  {module.type === 'video' ? 'Ver Video' : 'Abrir Enlace'}
+                                </a>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Zona de Entrega */}
+                          {mySubmission ? (
+                            <div className="p-4 rounded-lg bg-slate-950/50 border border-slate-800 space-y-3">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className={`px-2 py-1 rounded text-xs font-bold ${
+                                  mySubmission.status === 'aprobado' ? 'bg-emerald-500/20 text-emerald-400' : 
+                                  mySubmission.status === 'rechazado' ? 'bg-rose-500/20 text-rose-400' : 
+                                  'bg-amber-500/20 text-amber-400'
+                                }`}>
+                                  Estado: {mySubmission.status.toUpperCase()}
+                                </span>
+                                <span className="text-slate-500 text-xs">{new Date(mySubmission.submittedAt).toLocaleDateString()}</span>
                               </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="p-4 rounded-lg bg-slate-950/50 border border-slate-800 space-y-3">
-                            <p className="text-sm text-slate-300 font-medium">📤 Entrega tu resolución</p>
-                            <input 
-                              type="url" 
-                              value={deliveryLink} 
-                              onChange={(e) => setDeliveryLink(e.target.value)} 
-                              placeholder="Pega aquí el enlace a tu trabajo (Google Drive, Docs, GitHub, etc.)" 
-                              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                            />
-                            <button 
-                              onClick={() => handleComplete(moduleId)} 
-                              disabled={submitting} 
-                              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-800 text-white text-sm font-semibold transition-all"
-                            >
-                              {submitting ? <FaSpinner className="animate-spin" /> : <FaCheckCircle />}
-                              {submitting ? 'Enviando...' : 'Enviar Resolución'}
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                              {mySubmission.deliveryLink && (
+                                <a href={mySubmission.deliveryLink} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 hover:underline flex items-center gap-1">
+                                  <FaExtLink className="w-3 h-3" /> Ver enlace de entrega
+                                </a>
+                              )}
+                              {mySubmission.deliveryFile && mySubmission.deliveryFileName && (
+                                <a href={`/api/download?url=${encodeURIComponent(mySubmission.deliveryFile)}&filename=${encodeURIComponent(mySubmission.deliveryFileName)}`} target="_blank" rel="noopener noreferrer" className="text-xs text-rose-400 hover:underline flex items-center gap-1">
+                                  <FaFilePdf className="w-3 h-3" /> Ver archivo entregado: {mySubmission.deliveryFileName}
+                                </a>
+                              )}
+                              {mySubmission.feedback && (
+                                <div className="p-3 rounded bg-violet-500/10 border border-violet-500/20">
+                                  <p className="text-xs text-violet-300 font-semibold mb-1 flex items-center gap-1"><FaLightbulb className="w-3 h-3"/> Devolución:</p>
+                                  <p className="text-sm text-slate-300 italic">"{mySubmission.feedback}"</p>
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="p-4 rounded-lg bg-slate-950/50 border border-slate-800 space-y-3">
+                              <p className="text-sm text-slate-300 font-medium">📤 Entrega tu resolución</p>
+                              
+                              {/* Input de link */}
+                              <input
+                                type="url"
+                                value={deliveryLink}
+                                onChange={(e) => setDeliveryLink(e.target.value)}
+                                placeholder="Pegá un enlace (Drive, Docs, GitHub, etc.) - opcional"
+                                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                              />
+
+                              {/* Input de archivo */}
+                              <div className="flex items-center gap-2">
+                                <label className="flex-1 cursor-pointer">
+                                  <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition-colors text-sm">
+                                    <FaUpload className="w-4 h-4" />
+                                    {deliveryFile ? deliveryFile.name : 'Subir PDF (opcional)'}
+                                  </div>
+                                  <input
+                                    type="file"
+                                    accept=".pdf"
+                                    onChange={(e) => {
+                                      if (e.target.files && e.target.files[0]) {
+                                        setDeliveryFile(e.target.files[0]);
+                                      }
+                                    }}
+                                    className="hidden"
+                                  />
+                                </label>
+                                {deliveryFile && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeliveryFile(null)}
+                                    className="px-3 py-2.5 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600/30"
+                                  >
+                                    ✕
+                                  </button>
+                                )}
+                              </div>
+
+                              <button
+                                onClick={() => handleComplete(moduleId)}
+                                disabled={submitting || uploadingFile}
+                                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-800 text-white text-sm font-semibold transition-all"
+                              >
+                                {(submitting || uploadingFile) ? <FaSpinner className="animate-spin" /> : <FaCheckCircle />}
+                                {uploadingFile ? 'Subiendo...' : submitting ? 'Enviando...' : 'Enviar Resolución'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Mensaje de bloqueo */}
+                      {!unlocked && (
+                        <div className="mt-4 p-4 rounded-lg bg-slate-800/30 border border-slate-700 text-center">
+                          <FaLock className="inline-block text-slate-600 mb-2" />
+                          <p className="text-sm text-slate-400">
+                            Este módulo se desbloqueará cuando el anterior sea <strong className="text-emerald-400">aprobado</strong>.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

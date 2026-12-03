@@ -23,6 +23,18 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'No se proporcionó ningún archivo' }, { status: 400 });
         }
 
+        // ✅ Extraer nombre original y extensión
+        const originalName = file.name;
+        const extension = originalName.split('.').pop() || 'pdf';
+        const nameWithoutExt = originalName.replace(/\.[^/.]+$/, '');
+        
+        // ✅ Crear public_id con el nombre original (sanitizado)
+        const sanitized = nameWithoutExt
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, '_')
+            .substring(0, 50);
+        const publicId = `aula-virtual/entregas/${sanitized}_${Date.now()}`;
+
         const bytes = await file.arrayBuffer();
         const buffer = Buffer.from(bytes);
 
@@ -31,7 +43,10 @@ export async function POST(req: NextRequest) {
                 {
                     resource_type: 'raw',
                     folder: 'aula-virtual/entregas',
-                    access_mode: 'public' // ✅ ¡ESTA ES LA CLAVE! Fuerza a que el archivo sea público y descargable
+                    public_id: publicId,
+                    access_mode: 'public',
+                    
+                    
                 },
                 (error, result) => {
                     if (error) reject(error);
@@ -44,12 +59,13 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({
             url: resultTyped.secure_url,
-            fileName: file.name
+            fileName: originalName, // ✅ Nombre original
+            publicId: resultTyped.public_id,
+            extension: extension
         }, { status: 200 });
 
     } catch (error: any) {
         console.error('Error subiendo archivo:', error);
         return NextResponse.json({ error: 'Error interno al subir el archivo' }, { status: 500 });
     }
-    
 }

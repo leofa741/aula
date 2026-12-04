@@ -20,7 +20,7 @@ interface Module {
   order: number;
   assignmentType?: 'todos' | 'especificos' | 'grupo';
   assignedStudentIds?: string[];
-  unlockedFor?: string[]; // ✅ AGREGADO: Para saber si el profesor lo desbloqueó manualmente
+  unlockedFor?: string[]; 
 }
 
 interface Submission {
@@ -38,7 +38,7 @@ export default function StudentCourseDetailPage() {
   const router = useRouter();
   const params = useParams();
   const courseId = params.id as string;
-  const studentId = session?.user?.id; // ✅ Guardamos el ID del alumno para usarlo después
+  const studentId = session?.user?.id; 
 
   const [courseTitle, setCourseTitle] = useState('');
   const [modules, setModules] = useState<Module[]>([]);
@@ -89,22 +89,15 @@ export default function StudentCourseDetailPage() {
     if (status === 'authenticated' && courseId && studentId) fetchData();
   }, [status, courseId, studentId, session?.user?.email, router]);
 
-   // ✅ FUNCIÓN BLINDADA: Normaliza los IDs para evitar fallos por espacios o tipos de dato
   const isModuleUnlocked = (module: Module): boolean => {
     const currentStudentId = String(studentId || '').trim();
-    
-    // Verificamos si el ID del alumno está en la lista, normalizando ambos lados
     const isManuallyUnlocked = (module.unlockedFor || []).some(
       (id: any) => String(id).trim() === currentStudentId
     );
 
-    // 1. PRIORIDAD MÁXIMA: Desbloqueo manual del profesor
     if (isManuallyUnlocked) return true;
-
-    // 2. Si es el primer módulo, siempre está disponible
     if (module.order === 1) return true;
     
-    // 3. Lógica secuencial normal (fallback)
     const previousModule = modules.find(m => m.order === module.order - 1);
     if (!previousModule) return true;
     
@@ -151,12 +144,13 @@ export default function StudentCourseDetailPage() {
     }
   };
 
+  // ✅ VALIDACIÓN ESTRICTA: Solo permite enviar si hay un archivo PDF cargado
   const handleComplete = async (moduleId: string) => {
-    if (!deliveryLink.trim() && !deliveryFile) {
+    if (!deliveryFile) {
       Swal.fire({ 
         icon: 'warning', 
-        title: 'Falta la entrega', 
-        text: 'Pegá un enlace o subí un archivo PDF.', 
+        title: 'Falta el archivo', 
+        text: 'Debes subir un archivo PDF para poder enviar la entrega.', 
         background: '#0f172a', 
         color: '#f1f5f9', 
         confirmButtonColor: '#ef4444' 
@@ -169,10 +163,8 @@ export default function StudentCourseDetailPage() {
       let fileUrl = null;
       let fileName = null;
 
-      if (deliveryFile) {
-        fileUrl = await handleFileUpload(moduleId);
-        fileName = deliveryFile.name;
-      }
+      fileUrl = await handleFileUpload(moduleId);
+      fileName = deliveryFile.name;
 
       const res = await fetch(`/api/courses/${courseId}/modules/${moduleId}/submissions`, {
         method: 'POST',
@@ -245,8 +237,6 @@ export default function StudentCourseDetailPage() {
             modules.map((module) => {
               const moduleId = module._id || String(module.order);
               const mySubmission = submissions[moduleId];
-              
-              // ✅ AHORA PASAMOS EL OBJETO 'module' COMPLETO, NO SOLO EL ORDER
               const unlocked = isModuleUnlocked(module);
 
               return (
@@ -372,16 +362,34 @@ export default function StudentCourseDetailPage() {
 
                               <div className="flex items-center gap-2">
                                 <label className="flex-1 cursor-pointer">
-                                  <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition-colors text-sm">
+                                  <div className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm transition-colors ${
+                                    deliveryFile 
+                                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' 
+                                      : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                                  }`}>
                                     <FaUpload className="w-4 h-4" />
-                                    {deliveryFile ? deliveryFile.name : 'Subir PDF (opcional)'}
+                                    {deliveryFile ? deliveryFile.name : 'Subir PDF (obligatorio) *'}
                                   </div>
                                   <input
                                     type="file"
-                                    accept=".pdf"
+                                    accept=".pdf,application/pdf"
                                     onChange={(e) => {
                                       if (e.target.files && e.target.files[0]) {
-                                        setDeliveryFile(e.target.files[0]);
+                                        const file = e.target.files[0];
+                                        // ✅ Validación extra: asegurar que sea PDF
+                                        if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                                          Swal.fire({
+                                            icon: 'error',
+                                            title: 'Archivo no válido',
+                                            text: 'Solo se permiten archivos en formato PDF.',
+                                            background: '#0f172a',
+                                            color: '#f1f5f9',
+                                            confirmButtonColor: '#ef4444'
+                                          });
+                                          e.target.value = ''; // Limpiar el input
+                                          return;
+                                        }
+                                        setDeliveryFile(file);
                                       }
                                     }}
                                     className="hidden"
@@ -390,7 +398,12 @@ export default function StudentCourseDetailPage() {
                                 {deliveryFile && (
                                   <button
                                     type="button"
-                                    onClick={() => setDeliveryFile(null)}
+                                    onClick={() => {
+                                      setDeliveryFile(null);
+                                      // Opcional: limpiar el input file también
+                                      const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+                                      if (fileInput) fileInput.value = '';
+                                    }}
                                     className="px-3 py-2.5 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600/30"
                                   >
                                     ✕
@@ -398,10 +411,15 @@ export default function StudentCourseDetailPage() {
                                 )}
                               </div>
 
+                              {/* ✅ BOTÓN DESHABILITADO VISUALMENTE Y FUNCIONALMENTE SI NO HAY ARCHIVO */}
                               <button
                                 onClick={() => handleComplete(moduleId)}
-                                disabled={submitting || uploadingFile}
-                                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-800 text-white text-sm font-semibold transition-all"
+                                disabled={submitting || uploadingFile || !deliveryFile}
+                                className={`w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+                                  !deliveryFile 
+                                    ? 'bg-slate-700 text-slate-400 cursor-not-allowed' 
+                                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                                }`}
                               >
                                 {(submitting || uploadingFile) ? <FaSpinner className="animate-spin" /> : <FaCheckCircle />}
                                 {uploadingFile ? 'Subiendo...' : submitting ? 'Enviando...' : 'Enviar Resolución'}

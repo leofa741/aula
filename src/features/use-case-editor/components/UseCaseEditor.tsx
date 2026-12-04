@@ -153,6 +153,7 @@ function Editor({ initialDocument, storageKey, onChange }: UseCaseEditorProps) {
           fitViewOptions={FIT_OPTIONS}
           // El editor es de tema claro (en v13 el valor por defecto sigue al sistema)
           forceColorMode="light"
+          proOptions={{ hideAttribution: true }}
         >
           <Background gap={20} />
           <ViewControls

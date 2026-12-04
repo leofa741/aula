@@ -18,6 +18,8 @@ import {
 import { useSession, signOut } from 'next-auth/react';
 import { AuthContext } from '@/app/context/AuthContext';
 import { faInstagram, faLinkedin, faWhatsapp } from '@fortawesome/free-brands-svg-icons';
+import CoffeeButton from '../coffebutton/CoffeeButton';
+import CoffeeModal from '../coffebutton/CoffeeModal';
 
 
 // ─────────────────────────────────────────────────────────────
@@ -61,6 +63,11 @@ export default function Navbar() {
   const [hoveredLink, setHoveredLink] = useState<string | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+
+  const [showCoffeeModal, setShowCoffeeModal] = useState(false);
+
+
+
   const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const watsapp = 5491154164530
@@ -246,6 +253,21 @@ export default function Navbar() {
                     </div>
                   </Link>
 
+
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    {role === 'alumno' && (
+                      <CoffeeButton onClick={() => setShowCoffeeModal(true)} />
+                    )}
+
+
+                  </div>
+
+                  <CoffeeModal
+                    isOpen={showCoffeeModal}
+                    onClose={() => setShowCoffeeModal(false)}
+                    alias="jorge.edu.mar17"
+                  />
+
                   {(role === 'admin' || role === 'superadmin' || role === 'profesor' || role === 'alumno') && (
                     <Link
                       href="/gestion"
@@ -255,7 +277,18 @@ export default function Navbar() {
                       <span className="relative z-10">Panel</span>
                       <span className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
                     </Link>
+
                   )}
+
+
+
+
+
+
+
+
+
+
 
                   <button
                     type="button"
@@ -391,7 +424,7 @@ export default function Navbar() {
                       </div>
                     </Link>
 
-                    {(role === 'admin' || role === 'superadmin'|| role === 'profesor '|| role === 'alumno') && (
+                    {(role === 'admin' || role === 'superadmin' || role === 'profesor ' || role === 'alumno') && (
                       <Link
                         href="/gestion"
                         onClick={closeMenu}

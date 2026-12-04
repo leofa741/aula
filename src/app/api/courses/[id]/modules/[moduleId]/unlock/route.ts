@@ -7,25 +7,31 @@ import mongoose from 'mongoose';
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string; moduleId: string } }
+  // ✅ CORRECCIÓN NEXT.JS 15: params ahora es una Promise
+  { params }: { params: Promise<{ id: string; moduleId: string }> } 
 ) {
   try {
+    // ✅ CORRECCIÓN NEXT.JS 15: Debemos hacer await a params
+    const { id, moduleId } = await params;
+
     const session = await getServerSession(authOptions);
     if (!session || !['admin', 'superadmin', 'profesor', 'professor'].includes(session.user.role)) {
       return NextResponse.json({ error: 'No autorizado' }, { status: 403 });
     }
 
-    const { studentId } = await req.json();
-    // ✅ NORMALIZACIÓN: Limpiamos el ID antes de guardarlo
+    const body = await req.json();
+    const { studentId } = body;
+    
+    // Normalización del ID para evitar errores por espacios
     const cleanStudentId = String(studentId).trim();
     
     await connectDB();
 
     let arrayFilter: any;
-    if (mongoose.Types.ObjectId.isValid(params.moduleId)) {
-      arrayFilter = { 'elem._id': new mongoose.Types.ObjectId(params.moduleId) };
+    if (mongoose.Types.ObjectId.isValid(moduleId)) {
+      arrayFilter = { 'elem._id': new mongoose.Types.ObjectId(moduleId) };
     } else {
-      arrayFilter = { 'elem.order': Number(params.moduleId) };
+      arrayFilter = { 'elem.order': Number(moduleId) };
     }
 
     const updateQuery = {
@@ -33,7 +39,7 @@ export async function POST(
     };
 
     const result = await Course.findOneAndUpdate(
-      { _id: params.id },
+      { _id: id },
       updateQuery,
       { 
         new: true,

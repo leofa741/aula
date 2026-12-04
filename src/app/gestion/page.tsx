@@ -7,9 +7,11 @@ import Link from 'next/link';
 import {
   FaShieldAlt, FaUsers, FaBookOpen, FaClipboardCheck, FaCog, FaArrowRight,
   FaUserGraduate, FaCalendarAlt, FaVideo, FaLightbulb, FaComments, FaEnvelope, FaTimes, FaInbox,
-  FaMugHot, FaCopy, FaCheck, FaExternalLinkAlt, 
+  FaMugHot, FaCopy, FaCheck, FaExternalLinkAlt,
   FaSitemap
 } from 'react-icons/fa';
+import CoffeeModal from '../components/coffebutton/CoffeeModal';
+import CoffeeButton from '../components/coffebutton/CoffeeButton';
 
 const theme = {
   bg: 'bg-slate-950',
@@ -130,15 +132,15 @@ export default function PanelGestionPage() {
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [mounted, setMounted] = useState(false);
   const [upcomingEvents, setUpcomingEvents] = useState<any[]>([]);
-  
+
   const [latestForumPost, setLatestForumPost] = useState<any>(null);
   const [showForumAlert, setShowForumAlert] = useState(false);
 
   const [unreadSuggestionsCount, setUnreadSuggestionsCount] = useState(0);
   const [showSuggestionsAlert, setShowSuggestionsAlert] = useState(false);
-
   const [showCoffeeModal, setShowCoffeeModal] = useState(false);
-  const [copiedAlias, setCopiedAlias] = useState(false);
+
+
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -191,7 +193,7 @@ export default function PanelGestionPage() {
     const checkLatestForumPost = async () => {
       if (!isAuthorized || userRole !== 'alumno') return;
       try {
-        const res = await fetch('/api/forum'); 
+        const res = await fetch('/api/forum');
         if (res.ok) {
           const data = await res.json();
           const post = data.posts?.[0];
@@ -238,12 +240,7 @@ export default function PanelGestionPage() {
     setShowForumAlert(false);
   };
 
-  const handleCopyAlias = () => {
-    const alias = "jorge.edu.mar17"; 
-    navigator.clipboard.writeText(alias);
-    setCopiedAlias(true);
-    setTimeout(() => setCopiedAlias(false), 2000);
-  };
+
 
   if (status === 'loading' || isAuthorized === null || !mounted) {
     return (
@@ -257,23 +254,23 @@ export default function PanelGestionPage() {
 
   const suggestionHref = userRole === 'alumno' ? '/aula/sugerencias' : '/admin/sugerencias';
 
- const allModules = [
-  { title: "Gestión de Usuarios", description: "Administra alumnos, profesores y roles del sistema.", icon: <FaUsers className="w-6 h-6" />, href: "/admin", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["admin", "superadmin"] },
-  { title: "Cursos y Materias", description: "Crea y administra tus cursos y revisa a tus alumnos.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["admin", "superadmin", "profesor"] },
-  { title: "Mis Cursos", description: "Accede a las clases en vivo, materiales y tareas.", icon: <FaUserGraduate className="w-6 h-6" />, href: "/aula/mis-cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-  { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
-  { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos-disponibles", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno"] },
-  { title: "Ide y Compilador en la Nube", description: "Escribe, compila y ejecuta código en tu navegador.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/ide", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-  { title: "Editor Poo", description: "Arma clases y relaciones arrastrando piezas y mira el código generado.", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-poo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-  { title: "Editor de Diagramas de Flujo", description: "Crea diagramas de flujo y genera código automáticamente.", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-flujo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-  { title: "Editor de Casos de Uso", description: "Modela actores y casos de uso, documenta escenarios y exporta tu diagrama.", icon: <FaSitemap className="w-6 h-6" />, href: "/casos-de-uso", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-  { title: "Diagnóstico de Conocimientos", description: "Descubre qué sabes y por dónde empezar, sin nota.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/diagnostico", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-  { title: "Resultados del Diagnóstico", description: "Mira cómo llegan tus alumnos y administra el banco de preguntas.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/diagnostico/gestion", color: "from-emerald-600 to-teal-600", available: true, roles: ["profesor", "admin", "superadmin"] },
-  { title: "Foro de Dudas", description: "Comparte dudas, ayuda a compañeros y aprende colaborativamente.", icon: <FaComments className="w-6 h-6" />, href: "/aula/foro", color: "from-cyan-600 to-blue-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-  { title: "Buzón de correo", description: userRole === 'alumno' ? "Envía tus comentarios y sugerencias al equipo docente." : "Revisa y gestiona las sugerencias enviadas por los alumnos.", icon: <FaLightbulb className="w-6 h-6" />, href: suggestionHref, color: "from-amber-500 to-orange-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-  { title: "Enviar Correos", description: "Envía mensajes a alumnos de tus cursos de forma individual o masiva.", icon: <FaEnvelope className="w-6 h-6" />, href: "/admin/enviar-correos", color: "from-rose-600 to-pink-600", available: true, roles: ["profesor", "admin", "superadmin"] },
-  { title: "Tareas y Calificaciones", description: "Revisa entregas de alumnos y gestiona calificaciones.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/tareas", color: "from-amber-500 to-orange-600", available: false, roles: ["alumno", "profesor", "admin", "superadmin"] }
-];
+  const allModules = [
+    { title: "Gestión de Usuarios", description: "Administra alumnos, profesores y roles del sistema.", icon: <FaUsers className="w-6 h-6" />, href: "/admin", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["admin", "superadmin"] },
+    { title: "Cursos y Materias", description: "Crea y administra tus cursos y revisa a tus alumnos.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["admin", "superadmin", "profesor"] },
+    { title: "Mis Cursos", description: "Accede a las clases en vivo, materiales y tareas.", icon: <FaUserGraduate className="w-6 h-6" />, href: "/aula/mis-cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
+    { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos-disponibles", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno"] },
+    { title: "Ide y Compilador en la Nube", description: "Escribe, compila y ejecuta código en tu navegador.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/ide", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Editor Poo", description: "Arma clases y relaciones arrastrando piezas y mira el código generado.", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-poo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Editor de Diagramas de Flujo", description: "Crea diagramas de flujo y genera código automáticamente.", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-flujo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Editor de Casos de Uso", description: "Modela actores y casos de uso, documenta escenarios y exporta tu diagrama.", icon: <FaSitemap className="w-6 h-6" />, href: "/casos-de-uso", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Diagnóstico de Conocimientos", description: "Descubre qué sabes y por dónde empezar, sin nota.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/diagnostico", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Resultados del Diagnóstico", description: "Mira cómo llegan tus alumnos y administra el banco de preguntas.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/diagnostico/gestion", color: "from-emerald-600 to-teal-600", available: true, roles: ["profesor", "admin", "superadmin"] },
+    { title: "Foro de Dudas", description: "Comparte dudas, ayuda a compañeros y aprende colaborativamente.", icon: <FaComments className="w-6 h-6" />, href: "/aula/foro", color: "from-cyan-600 to-blue-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Buzón de correo", description: userRole === 'alumno' ? "Envía tus comentarios y sugerencias al equipo docente." : "Revisa y gestiona las sugerencias enviadas por los alumnos.", icon: <FaLightbulb className="w-6 h-6" />, href: suggestionHref, color: "from-amber-500 to-orange-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Enviar Correos", description: "Envía mensajes a alumnos de tus cursos de forma individual o masiva.", icon: <FaEnvelope className="w-6 h-6" />, href: "/admin/enviar-correos", color: "from-rose-600 to-pink-600", available: true, roles: ["profesor", "admin", "superadmin"] },
+    { title: "Tareas y Calificaciones", description: "Revisa entregas de alumnos y gestiona calificaciones.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/tareas", color: "from-amber-500 to-orange-600", available: false, roles: ["alumno", "profesor", "admin", "superadmin"] }
+  ];
 
   const visibleModules = allModules.filter(module => module.roles.includes(userRole));
 
@@ -300,37 +297,20 @@ export default function PanelGestionPage() {
               {userRole === 'alumno' ? 'Selecciona un módulo para acceder a tus cursos.' : 'Selecciona un módulo para gestionar el Aula Virtual.'}
             </p>
           </div>
-          
+
           <div className="flex flex-col sm:flex-row gap-3">
             {userRole === 'alumno' && (
-              <button
-                onClick={() => setShowCoffeeModal(true)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 hover:text-amber-300 transition-all text-sm font-medium group overflow-visible"
-              >
-                {/* ☕ EFECTO DE VAPOR ANIMADO */}
-                <div className="relative inline-flex items-center justify-center w-5 h-5">
-                  <style>{`
-                    @keyframes steam {
-                      0% { transform: translateY(0) scaleX(1); opacity: 0; }
-                      50% { opacity: 0.8; }
-                      100% { transform: translateY(-8px) scaleX(1.5); opacity: 0; }
-                    }
-                  `}</style>
-                  <FaMugHot className="text-amber-400 group-hover:rotate-12 transition-transform duration-300 relative z-10" />
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 flex gap-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                    <div className="w-1 h-2 bg-amber-200/80 rounded-full" style={{ animation: 'steam 1.5s ease-out infinite', animationDelay: '0s' }}></div>
-                    <div className="w-1 h-3 bg-amber-200/80 rounded-full" style={{ animation: 'steam 1.5s ease-out infinite', animationDelay: '0.3s' }}></div>
-                    <div className="w-1 h-2 bg-amber-200/80 rounded-full" style={{ animation: 'steam 1.5s ease-out infinite', animationDelay: '0.6s' }}></div>
-                  </div>
-                </div>
-                Invitar un cafecito
-              </button>
+              <CoffeeButton onClick={() => setShowCoffeeModal(true)} />
             )}
-            
-            <Link href="/" className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 border border-slate-700/50 text-slate-300 hover:text-white transition-all text-sm">
+
+            <Link href="/" className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 border border-slate-700/50 text-slate-300 hover:text-white transition-all text-sm">
               Volver al sitio público
             </Link>
           </div>
+
+
+
+
         </div>
 
         {showSuggestionsAlert && unreadSuggestionsCount > 0 && userRole !== 'alumno' && (
@@ -405,63 +385,13 @@ export default function PanelGestionPage() {
         </div>
       </div>
 
-      {/* 🆕 MODAL: INVITAR UN CAFECITO (GENÉRICO) */}
-      {showCoffeeModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowCoffeeModal(false)}>
-          <div 
-            className={`${theme.bgCard} border ${theme.border} rounded-2xl p-6 w-full max-w-md relative animate-in fade-in zoom-in-95 duration-200`} 
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button 
-              onClick={() => setShowCoffeeModal(false)}
-              className="absolute top-4 right-4 p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
-            >
-              <FaTimes className="w-4 h-4" />
-            </button>
 
-            <div className="text-center mb-6">
-              <div className="w-16 h-16 rounded-full bg-amber-500/10 flex items-center justify-center mx-auto mb-4 border border-amber-500/20">
-                <FaMugHot className="w-8 h-8 text-amber-400" />
-              </div>
-              <h3 className="text-xl font-bold text-white mb-2">¡Invitame un cafecito! ☕</h3>
-              <p className="text-sm text-slate-400 leading-relaxed">
-                Si encontraste valor en las clases y querés apoyar el proyecto para que siga creciendo, podés hacerlo a través de Mercado Pago. ¡Cada aporte cuenta!
-              </p>
-            </div>
 
-            <div className="bg-slate-950/50 border border-dashed border-slate-700 rounded-xl p-4 mb-6">
-              <p className="text-xs text-slate-500 uppercase tracking-wider mb-2 text-center">Alias de Mercado Pago</p>
-              <div className="flex items-center justify-between gap-3 bg-slate-900 rounded-lg p-3 border border-slate-800">
-                <span className="text-lg font-mono font-bold text-amber-400 tracking-wide">jorge.edu.mar17</span>
-                <button 
-                  onClick={handleCopyAlias}
-                  className="p-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors flex-shrink-0"
-                  title="Copiar alias"
-                >
-                  {copiedAlias ? <FaCheck className="w-4 h-4 text-emerald-400" /> : <FaCopy className="w-4 h-4" />}
-                </button>
-              </div>
-              {copiedAlias && (
-                <p className="text-xs text-emerald-400 text-center mt-2 animate-in fade-in">¡Copiado al portapapeles!</p>
-              )}
-            </div>
-
-            {/* 🌐 LINK GENÉRICO A MERCADO PAGO */}
-            <a 
-              href="https://www.mercadopago.com.ar" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-semibold transition-all shadow-lg shadow-blue-900/20 text-sm"
-            >
-              Abrir Mercado Pago <FaExternalLinkAlt className="w-3 h-3" />
-            </a>
-            
-            <p className="text-[10px] text-slate-600 text-center mt-4">
-              Copiá el alias de arriba y pegalo en la sección "Ingresar" o "Transferir" de tu app o sitio de Mercado Pago.
-            </p>
-          </div>
-        </div>
-      )}
+      <CoffeeModal
+        isOpen={showCoffeeModal}
+        onClose={() => setShowCoffeeModal(false)}
+        alias="jorge.edu.mar17"
+      />
     </div>
   );
 }

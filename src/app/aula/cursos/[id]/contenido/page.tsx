@@ -160,17 +160,17 @@ export default function CursoContenidoPage() {
           // ✅ NORMALIZACIÓN: Enviamos el ID limpio, sin espacios
           body: JSON.stringify({ studentId: String(studentId).trim() })
         });
-        
+
         if (res.ok) {
           await fetchData();
-          Swal.fire({ 
-            icon: 'success', 
-            title: '¡Listo!', 
+          Swal.fire({
+            icon: 'success',
+            title: '¡Listo!',
             text: `Módulo desbloqueado para ${studentName}.`,
-            timer: 1500, 
-            showConfirmButton: false, 
-            background: '#0f172a', 
-            color: '#f1f5f9' 
+            timer: 1500,
+            showConfirmButton: false,
+            background: '#0f172a',
+            color: '#f1f5f9'
           });
         } else {
           const errData = await res.json();
@@ -178,12 +178,12 @@ export default function CursoContenidoPage() {
         }
       } catch (error: any) {
         console.error('Error:', error);
-        Swal.fire({ 
-          icon: 'error', 
-          title: 'Error', 
-          text: error.message, 
-          background: '#0f172a', 
-          color: '#f1f5f9' 
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: error.message,
+          background: '#0f172a',
+          color: '#f1f5f9'
         });
       }
     }
@@ -621,9 +621,9 @@ export default function CursoContenidoPage() {
                       <div className="flex items-start gap-4 flex-1">
                         <div className="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center text-xl flex-shrink-0 border border-slate-700">
                           {module.type === 'video' ? <FaYoutube className="text-red-500" /> :
-                           module.type === 'enlace' ? <FaLink className="text-blue-400" /> :
-                           module.type === 'pdf' ? <FaFilePdf className="text-rose-500" /> :
-                           <FaFileAlt className="text-slate-400" />}
+                            module.type === 'enlace' ? <FaLink className="text-blue-400" /> :
+                              module.type === 'pdf' ? <FaFilePdf className="text-rose-500" /> :
+                                <FaFileAlt className="text-slate-400" />}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -672,11 +672,10 @@ export default function CursoContenidoPage() {
                                         href={link}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all text-sm font-semibold w-full sm:w-auto ${
-                                          module.type === 'video'
+                                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all text-sm font-semibold w-full sm:w-auto ${module.type === 'video'
                                             ? 'bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20'
                                             : 'bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20'
-                                        }`}
+                                          }`}
                                       >
                                         {module.type === 'video' ? <FaYoutube className="w-4 h-4" /> : <FaExternalLinkAlt className="w-4 h-4" />}
                                         {module.type === 'video'
@@ -690,11 +689,10 @@ export default function CursoContenidoPage() {
                                     href={module.content}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all text-sm font-semibold w-full sm:w-auto ${
-                                      module.type === 'video'
+                                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all text-sm font-semibold w-full sm:w-auto ${module.type === 'video'
                                         ? 'bg-red-500/10 border-red-500/20 text-red-400'
                                         : 'bg-blue-500/10 border-blue-500/20 text-blue-400'
-                                    }`}
+                                      }`}
                                   >
                                     {module.type === 'video' ? <FaYoutube className="w-4 h-4" /> : <FaExternalLinkAlt className="w-4 h-4" />}
                                     {module.type === 'video' ? 'Ver Video' : 'Abrir Enlace Externo'}
@@ -726,11 +724,10 @@ export default function CursoContenidoPage() {
                                         <button
                                           onClick={() => handleUnlockModule(moduleId, sId, getStudentName(student))}
                                           disabled={isUnlocked}
-                                          className={`text-xs px-3 py-1.5 rounded transition-colors flex items-center gap-1.5 font-medium ${
-                                            isUnlocked 
-                                              ? 'bg-emerald-600/20 text-emerald-400 cursor-default' 
+                                          className={`text-xs px-3 py-1.5 rounded transition-colors flex items-center gap-1.5 font-medium ${isUnlocked
+                                              ? 'bg-emerald-600/20 text-emerald-400 cursor-default'
                                               : 'bg-cyan-600/20 text-cyan-400 hover:bg-cyan-600/30'
-                                          }`}
+                                            }`}
                                         >
                                           {isUnlocked ? (
                                             <><FaCheckCircle className="w-3 h-3" /> Desbloqueado</>
@@ -743,7 +740,7 @@ export default function CursoContenidoPage() {
                                   })
                                 )}
                               </div>
-                              
+
                               <button
                                 onClick={() => fetchSubmissions(moduleId)}
                                 className="text-xs text-violet-400 hover:text-violet-300 mt-4 mb-3 flex items-center gap-1 font-semibold"
@@ -764,15 +761,26 @@ export default function CursoContenidoPage() {
                                           </p>
                                           {sub.deliveryLink && (
                                             <a href={sub.deliveryLink} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 hover:underline flex items-center gap-1 mt-1">
-                                              <FaExternalLinkAlt className="w-3 h-3" /> Ver link
+                                              <FaExternalLinkAlt className="w-3 h-3" /> Ver link de entrega
+                                            </a>
+                                          )}
+
+                                          {/* ✅ AGREGADO: Mostrar el archivo PDF subido por el alumno */}
+                                          {sub.deliveryFile && sub.deliveryFileName && (
+                                            <a
+                                              href={`/api/download?url=${encodeURIComponent(sub.deliveryFile)}&filename=${encodeURIComponent(sub.deliveryFileName)}`}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="text-xs text-rose-400 hover:underline flex items-center gap-1 mt-1"
+                                            >
+                                              <FaFilePdf className="w-3 h-3" /> Ver archivo: {sub.deliveryFileName}
                                             </a>
                                           )}
                                         </div>
-                                        <span className={`text-[10px] px-2 py-1 rounded font-bold ${
-                                          sub.status === 'aprobado' ? 'bg-emerald-500/20 text-emerald-400' :
-                                          sub.status === 'rechazado' ? 'bg-rose-500/20 text-rose-400' :
-                                          'bg-amber-500/20 text-amber-400'
-                                        }`}>
+                                        <span className={`text-[10px] px-2 py-1 rounded font-bold ${sub.status === 'aprobado' ? 'bg-emerald-500/20 text-emerald-400' :
+                                            sub.status === 'rechazado' ? 'bg-rose-500/20 text-rose-400' :
+                                              'bg-amber-500/20 text-amber-400'
+                                          }`}>
                                           {sub.status.toUpperCase()}
                                         </span>
                                       </div>

@@ -15,11 +15,12 @@ interface Module {
   content: string;
   links: string[];
   pdfs?: string[];
-  pdfNames?: string[]; // ✅ Nombres originales de los PDFs
+  pdfNames?: string[];
   type: 'texto' | 'video' | 'enlace' | 'pdf';
   order: number;
   assignmentType?: 'todos' | 'especificos' | 'grupo';
   assignedStudentIds?: string[];
+  unlockedFor?: string[]; // ✅ AGREGADO: Para saber si el profesor lo desbloqueó manualmente
 }
 
 interface Submission {
@@ -37,6 +38,7 @@ export default function StudentCourseDetailPage() {
   const router = useRouter();
   const params = useParams();
   const courseId = params.id as string;
+  const studentId = session?.user?.id; // ✅ Guardamos el ID del alumno para usarlo después
 
   const [courseTitle, setCourseTitle] = useState('');
   const [modules, setModules] = useState<Module[]>([]);
@@ -59,7 +61,6 @@ export default function StudentCourseDetailPage() {
           const data = await res.json();
           setCourseTitle(data.courseTitle);
           
-          const studentId = session?.user?.id;
           const visibleModules = (data.modules || []).filter((module: any) => {
             if (module.assignmentType === 'todos') return true;
             if (module.assignmentType === 'especificos' || module.assignmentType === 'grupo') {
@@ -85,25 +86,34 @@ export default function StudentCourseDetailPage() {
       finally { setLoading(false); }
     };
 
-    if (status === 'authenticated' && courseId && session?.user?.id) fetchData();
-  }, [status, courseId, session?.user?.id, session?.user?.email, router]);
+    if (status === 'authenticated' && courseId && studentId) fetchData();
+  }, [status, courseId, studentId, session?.user?.email, router]);
 
-  // ✅ Verificar si un módulo está desbloqueado
-  const isModuleUnlocked = (moduleOrder: number): boolean => {
-    if (moduleOrder === 1) return true; // El primero siempre está disponible
+   // ✅ FUNCIÓN BLINDADA: Normaliza los IDs para evitar fallos por espacios o tipos de dato
+  const isModuleUnlocked = (module: Module): boolean => {
+    const currentStudentId = String(studentId || '').trim();
     
-    // Buscar el módulo anterior
-    const previousModule = modules.find(m => m.order === moduleOrder - 1);
+    // Verificamos si el ID del alumno está en la lista, normalizando ambos lados
+    const isManuallyUnlocked = (module.unlockedFor || []).some(
+      (id: any) => String(id).trim() === currentStudentId
+    );
+
+    // 1. PRIORIDAD MÁXIMA: Desbloqueo manual del profesor
+    if (isManuallyUnlocked) return true;
+
+    // 2. Si es el primer módulo, siempre está disponible
+    if (module.order === 1) return true;
+    
+    // 3. Lógica secuencial normal (fallback)
+    const previousModule = modules.find(m => m.order === module.order - 1);
     if (!previousModule) return true;
     
     const previousModuleId = previousModule._id || String(previousModule.order);
     const previousSubmission = submissions[previousModuleId];
     
-    // Está desbloqueado si el anterior está aprobado
     return previousSubmission?.status === 'aprobado';
   };
 
-  // ✅ Registrar actividad
   const logActivity = async (moduleId: string, type: string, description: string) => {
     try {
       await fetch(`/api/courses/${courseId}/modules/${moduleId}/activity`, {
@@ -116,13 +126,11 @@ export default function StudentCourseDetailPage() {
     }
   };
 
-  // ✅ Descargar PDF con tracking
   const handleDownloadPdf = async (moduleId: string, pdfUrl: string, fileName: string) => {
     await logActivity(moduleId, 'download', `Descargó: ${fileName}`);
     window.open(`/api/download?url=${encodeURIComponent(pdfUrl)}&filename=${encodeURIComponent(fileName)}`, '_blank');
   };
 
-  // ✅ Subir archivo PDF
   const handleFileUpload = async (moduleId: string): Promise<string | null> => {
     if (!deliveryFile) return null;
     
@@ -135,7 +143,7 @@ export default function StudentCourseDetailPage() {
       if (!res.ok) throw new Error('Error al subir el archivo');
       
       const data = await res.json();
-      return data.url; // URL del archivo subido
+      return data.url;
     } catch (error) {
       throw error;
     } finally {
@@ -143,7 +151,6 @@ export default function StudentCourseDetailPage() {
     }
   };
 
-  // ✅ Enviar entrega (con link y/o archivo)
   const handleComplete = async (moduleId: string) => {
     if (!deliveryLink.trim() && !deliveryFile) {
       Swal.fire({ 
@@ -162,7 +169,6 @@ export default function StudentCourseDetailPage() {
       let fileUrl = null;
       let fileName = null;
 
-      // Subir archivo si existe
       if (deliveryFile) {
         fileUrl = await handleFileUpload(moduleId);
         fileName = deliveryFile.name;
@@ -172,7 +178,7 @@ export default function StudentCourseDetailPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-          studentId: session?.user?.id,
+          studentId: studentId,
           studentName: session?.user?.name,
           studentEmail: session?.user?.email,
           deliveryLink: deliveryLink.trim() || null,
@@ -239,12 +245,13 @@ export default function StudentCourseDetailPage() {
             modules.map((module) => {
               const moduleId = module._id || String(module.order);
               const mySubmission = submissions[moduleId];
-              const unlocked = isModuleUnlocked(module.order);
+              
+              // ✅ AHORA PASAMOS EL OBJETO 'module' COMPLETO, NO SOLO EL ORDER
+              const unlocked = isModuleUnlocked(module);
 
               return (
                 <div key={moduleId} className={`${theme.bgCard} border ${unlocked ? theme.border : 'border-slate-800 opacity-60'} rounded-xl p-6 transition-colors`}>
                   <div className="flex items-start gap-4">
-                    {/* Ícono de estado */}
                     <div className="w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center text-xl flex-shrink-0 border border-slate-700">
                       {!unlocked ? (
                         <FaLock className="text-slate-600" />
@@ -260,7 +267,6 @@ export default function StudentCourseDetailPage() {
                     </div>
 
                     <div className="flex-1">
-                      {/* Header del módulo */}
                       <div className="flex items-center gap-2 mb-1">
                         <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">Módulo {module.order}</span>
                         <span className="text-[10px] uppercase tracking-wider text-slate-500 border border-slate-700 px-1.5 py-0.5 rounded">{module.type}</span>
@@ -279,14 +285,12 @@ export default function StudentCourseDetailPage() {
                       <h3 className="text-lg font-semibold text-white mb-1">{module.title}</h3>
                       {module.description && <p className="text-sm text-slate-400 mb-3">{module.description}</p>}
 
-                      {/* Contenido (solo si está desbloqueado) */}
                       {unlocked && (
                         <div className="mt-3 space-y-4">
                           {module.type === 'texto' && module.content && (
                             <div className="p-4 rounded-lg bg-slate-950/50 border border-slate-800 text-sm text-slate-300 whitespace-pre-wrap">{module.content}</div>
                           )}
                           
-                          {/* PDFs */}
                           {module.type === 'pdf' && module.pdfs && module.pdfs.length > 0 && (
                             <div className="space-y-2">
                               {module.pdfs.map((pdfUrl: string, idx: number) => {
@@ -305,7 +309,6 @@ export default function StudentCourseDetailPage() {
                             </div>
                           )}
 
-                          {/* Links */}
                           {(module.type === 'video' || module.type === 'enlace') && module.links && module.links.length > 0 && (
                             <div className="space-y-2">
                               {module.links.filter((l: string) => l.trim() !== '').map((link: string, idx: number) => (
@@ -326,7 +329,6 @@ export default function StudentCourseDetailPage() {
                             </div>
                           )}
 
-                          {/* Zona de Entrega */}
                           {mySubmission ? (
                             <div className="p-4 rounded-lg bg-slate-950/50 border border-slate-800 space-y-3">
                               <div className="flex items-center gap-2 flex-wrap">
@@ -360,7 +362,6 @@ export default function StudentCourseDetailPage() {
                             <div className="p-4 rounded-lg bg-slate-950/50 border border-slate-800 space-y-3">
                               <p className="text-sm text-slate-300 font-medium">📤 Entrega tu resolución</p>
                               
-                              {/* Input de link */}
                               <input
                                 type="url"
                                 value={deliveryLink}
@@ -369,7 +370,6 @@ export default function StudentCourseDetailPage() {
                                 className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                               />
 
-                              {/* Input de archivo */}
                               <div className="flex items-center gap-2">
                                 <label className="flex-1 cursor-pointer">
                                   <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition-colors text-sm">
@@ -411,12 +411,11 @@ export default function StudentCourseDetailPage() {
                         </div>
                       )}
 
-                      {/* Mensaje de bloqueo */}
                       {!unlocked && (
                         <div className="mt-4 p-4 rounded-lg bg-slate-800/30 border border-slate-700 text-center">
                           <FaLock className="inline-block text-slate-600 mb-2" />
                           <p className="text-sm text-slate-400">
-                            Este módulo se desbloqueará cuando el anterior sea <strong className="text-emerald-400">aprobado</strong>.
+                            Este módulo se desbloqueará cuando el anterior sea <strong className="text-emerald-400">aprobado</strong> (o cuando el profesor lo habilite manualmente).
                           </p>
                         </div>
                       )}

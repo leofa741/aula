@@ -5,12 +5,13 @@ export interface IModule {
   description: string;
   content: string;
   links: string[];
-  pdfs: string[]; // ✅ NUEVO: Array para URLs de archivos PDF subidos
-  type: 'texto' | 'video' | 'enlace' | 'pdf'; // ✅ Agregado 'pdf'
+  pdfs: string[];
+  type: 'texto' | 'video' | 'enlace' | 'pdf';
   order: number;
   assignmentType?: 'todos' | 'especificos' | 'grupo';
   assignedStudentIds?: mongoose.Types.ObjectId[];
   customGroupName?: string;
+  unlockedFor?: string[]; // ✅ Corregido: Array de strings (IDs de alumnos)
 }
 
 export interface ICourse extends Document {
@@ -24,6 +25,7 @@ export interface ICourse extends Document {
   status: 'activo' | 'borrador' | 'finalizado';
   createdAt: Date;
   updatedAt: Date;
+
 }
 
 const ModuleSchema = new Schema<IModule>({
@@ -36,7 +38,8 @@ const ModuleSchema = new Schema<IModule>({
   order: { type: Number, required: true },
   assignmentType: { type: String, enum: ['todos', 'especificos', 'grupo'], default: 'todos' },
   assignedStudentIds: [{ type: Schema.Types.ObjectId, ref: 'User' }],
-  customGroupName: { type: String, default: '' }
+  customGroupName: { type: String, default: '' },
+  unlockedFor: [{ type: String }] // IDs de alumnos con acceso manual habilitado por el profesor
 }, { _id: false });
 
 const CourseSchema = new Schema<ICourse>(
@@ -49,6 +52,7 @@ const CourseSchema = new Schema<ICourse>(
     students: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     modules: [ModuleSchema],
     status: { type: String, enum: ['activo', 'borrador', 'finalizado'], default: 'borrador' }
+
   },
   { timestamps: true }
 );

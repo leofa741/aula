@@ -6,8 +6,8 @@ import { useEffect, useState } from 'react';
 import {
   FaArrowLeft, FaSpinner, FaPlus, FaYoutube, FaFileAlt, FaFilePdf,
   FaTrash, FaExternalLinkAlt, FaEdit, FaCheckCircle, FaTimesCircle,
-  FaUsers, FaLayerGroup, FaLink, FaChartLine, FaEnvelope, FaClock,
-  FaEye, FaDownload, FaCommentDots
+  FaUsers, FaLayerGroup, FaLink, FaEnvelope, FaClock,
+  FaEye, FaDownload, FaCommentDots, FaLockOpen
 } from 'react-icons/fa';
 import Swal from 'sweetalert2';
 
@@ -32,6 +32,7 @@ interface Module {
   assignmentType?: 'todos' | 'especificos' | 'grupo';
   assignedStudentIds?: string[];
   customGroupName?: string;
+  unlockedFor?: string[];
 }
 
 interface Submission {
@@ -88,10 +89,6 @@ export default function CursoContenidoPage() {
   const [submissions, setSubmissions] = useState<Record<string, Submission[]>>({});
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
 
-  const [showTracker, setShowTracker] = useState(false);
-  const [studentsProgress, setStudentsProgress] = useState<any[]>([]);
-  const [loadingTracker, setLoadingTracker] = useState(false);
-
   useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
@@ -124,22 +121,6 @@ export default function CursoContenidoPage() {
     if (status === 'authenticated' && courseId && isAuthorized) fetchData();
   }, [status, courseId, isAuthorized]);
 
-  const loadTracker = async () => {
-    setLoadingTracker(true);
-    try {
-      const res = await fetch(`/api/courses/${courseId}/students-progress`);
-      if (res.ok) {
-        const data = await res.json();
-        setStudentsProgress(data.studentsProgress || []);
-        setShowTracker(true);
-      }
-    } catch (error) {
-      console.error('Error cargando tracker:', error);
-    } finally {
-      setLoadingTracker(false);
-    }
-  };
-
   const fetchSubmissions = async (moduleId: string, forceRefresh = false) => {
     const cacheKey = `${courseId}-${moduleId}`;
     if (!forceRefresh && submissions[cacheKey]) return;
@@ -158,6 +139,56 @@ export default function CursoContenidoPage() {
     }
   };
 
+  const handleUnlockModule = async (moduleId: string, studentId: string, studentName: string) => {
+    const result = await Swal.fire({
+      title: `¿Desbloquear para ${studentName}?`,
+      text: "El alumno podrá ver este módulo inmediatamente.",
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, desbloquear',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#06b6d4',
+      background: '#0f172a',
+      color: '#f1f5f9'
+    });
+
+    if (result.isConfirmed) {
+      try {
+        const res = await fetch(`/api/courses/${courseId}/modules/${moduleId}/unlock`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          // ✅ NORMALIZACIÓN: Enviamos el ID limpio, sin espacios
+          body: JSON.stringify({ studentId: String(studentId).trim() })
+        });
+        
+        if (res.ok) {
+          await fetchData();
+          Swal.fire({ 
+            icon: 'success', 
+            title: '¡Listo!', 
+            text: `Módulo desbloqueado para ${studentName}.`,
+            timer: 1500, 
+            showConfirmButton: false, 
+            background: '#0f172a', 
+            color: '#f1f5f9' 
+          });
+        } else {
+          const errData = await res.json();
+          throw new Error(errData.error || 'Error al desbloquear');
+        }
+      } catch (error: any) {
+        console.error('Error:', error);
+        Swal.fire({ 
+          icon: 'error', 
+          title: 'Error', 
+          text: error.message, 
+          background: '#0f172a', 
+          color: '#f1f5f9' 
+        });
+      }
+    }
+  };
+
   const handleGradeSubmission = async (moduleId: string, submissionId: string, statusGrade: 'aprobado' | 'rechazado', feedback: string) => {
     try {
       const res = await fetch(`/api/courses/${courseId}/modules/${moduleId}/submissions/${submissionId}`, {
@@ -173,50 +204,11 @@ export default function CursoContenidoPage() {
           background: '#0f172a', color: '#f1f5f9', confirmButtonColor: '#8b5cf6'
         });
         fetchSubmissions(moduleId, true);
-        loadTracker();
       } else {
         throw new Error('Error al guardar');
       }
     } catch (error: any) {
       Swal.fire({ icon: 'error', title: 'Error', text: error.message, background: '#0f172a', color: '#f1f5f9', confirmButtonColor: '#ef4444' });
-    }
-  };
-
-  const handleMessageStudent = async (student: any, moduleId?: string) => {
-    const { value: message } = await Swal.fire({
-      title: `Enviar mensaje a ${student.studentName}`,
-      input: 'textarea',
-      inputPlaceholder: 'Escribí tu mensaje...',
-      showCancelButton: true,
-      confirmButtonText: 'Enviar',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#8b5cf6',
-      cancelButtonColor: '#475569',
-      background: '#0f172a',
-      color: '#f1f5f9',
-    });
-
-    if (message) {
-      try {
-        const res = await fetch(`/api/courses/${courseId}/message-student`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            studentId: student.studentId,
-            studentEmail: student.studentEmail,
-            studentName: student.studentName,
-            moduleId,
-            message
-          }),
-        });
-        if (res.ok) {
-          Swal.fire({ icon: 'success', title: 'Mensaje enviado', timer: 1500, showConfirmButton: false, background: '#0f172a', color: '#f1f5f9' });
-        } else {
-          throw new Error('Error al enviar');
-        }
-      } catch (error) {
-        Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo enviar el mensaje', background: '#0f172a', color: '#f1f5f9' });
-      }
     }
   };
 
@@ -260,7 +252,6 @@ export default function CursoContenidoPage() {
             setEditingModuleId(null);
           }
           fetchData();
-          loadTracker();
           Swal.fire({ icon: 'success', title: 'Eliminado', background: '#0f172a', color: '#f1f5f9', confirmButtonColor: '#8b5cf6' });
         }
       } catch (error) {
@@ -333,21 +324,6 @@ export default function CursoContenidoPage() {
         setSelectedStudentIds([]);
         setCustomGroupName('');
         fetchData();
-        loadTracker();
-
-        if (!editingModuleId) {
-          fetch('/api/notify-new-module', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              courseId,
-              courseTitle,
-              moduleTitle: payload.title,
-              moduleType: payload.type,
-              classroomUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/aula/cursos/${courseId}/contenido`
-            })
-          }).catch(err => console.error('Error enviando notificación:', err));
-        }
 
         Swal.fire({
           icon: 'success',
@@ -402,166 +378,7 @@ export default function CursoContenidoPage() {
               Curso: <span className="text-violet-400 font-medium">{courseTitle}</span>
             </p>
           </div>
-          {isProfessor && (
-            <button
-              onClick={loadTracker}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 text-white text-sm font-medium hover:shadow-lg transition-all"
-            >
-              <FaChartLine className="w-4 h-4" /> Progreso de Alumnos
-            </button>
-          )}
         </div>
-
-        {showTracker && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowTracker(false)}>
-            <div className={`${theme.bgCard} border ${theme.border} rounded-2xl p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto`} onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                  <FaChartLine className="text-cyan-400" /> Progreso de Alumnos
-                </h2>
-                <button onClick={() => setShowTracker(false)} className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
-                  ✕
-                </button>
-              </div>
-
-              {loadingTracker ? (
-                <div className="text-center py-12">
-                  <FaSpinner className="animate-spin text-2xl text-violet-500 mx-auto" />
-                </div>
-              ) : studentsProgress.length === 0 ? (
-                <p className="text-slate-400 text-center py-12">No hay alumnos inscriptos.</p>
-              ) : (
-                <div className="space-y-4">
-                  {studentsProgress.map((student) => (
-                    <div key={student.studentId} className="bg-slate-950/50 border border-slate-700 rounded-xl p-5">
-                      <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-                        <div>
-                          <h3 className="text-lg font-semibold text-white">{student.studentName}</h3>
-                          <p className="text-sm text-slate-400">{student.studentEmail}</p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <div className="flex items-center gap-2">
-                            <div className="w-32 h-2 bg-slate-800 rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-gradient-to-r from-emerald-500 to-cyan-500 rounded-full transition-all"
-                                style={{ width: `${student.progress}%` }}
-                              />
-                            </div>
-                            <span className="text-xs font-bold text-emerald-400">{student.progress}%</span>
-                          </div>
-                          <button
-                            onClick={() => handleMessageStudent(student)}
-                            className="p-2 rounded-lg bg-violet-600/20 text-violet-400 hover:bg-violet-600/30 transition-colors"
-                            title="Enviar mensaje"
-                          >
-                            <FaEnvelope className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-4 gap-2 mb-4">
-                        <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2 text-center">
-                          <p className="text-xs text-slate-400">Aprobados</p>
-                          <p className="text-lg font-bold text-emerald-400">{student.stats.approved}</p>
-                        </div>
-                        <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-2 text-center">
-                          <p className="text-xs text-slate-400">Pendientes</p>
-                          <p className="text-lg font-bold text-amber-400">{student.stats.pending}</p>
-                        </div>
-                        <div className="bg-rose-500/10 border border-rose-500/20 rounded-lg p-2 text-center">
-                          <p className="text-xs text-slate-400">Rechazados</p>
-                          <p className="text-lg font-bold text-rose-400">{student.stats.rejected}</p>
-                        </div>
-                        <div className="bg-cyan-500/10 border border-cyan-500/20 rounded-lg p-2 text-center">
-                          <p className="text-xs text-slate-400">Actividad</p>
-                          <p className="text-lg font-bold text-cyan-400">{student.totalActivity}</p>
-                        </div>
-                      </div>
-
-                      {student.lastActivity && (
-                        <p className="text-xs text-slate-500 mb-3 flex items-center gap-1">
-                          <FaClock className="w-3 h-3" /> Última actividad: {new Date(student.lastActivity).toLocaleString('es-AR')}
-                        </p>
-                      )}
-
-                      <div className="space-y-2">
-                        {modules.map((module) => {
-                          const moduleId = module._id?.toString() || String(module.order);
-                          const modStatus = student.moduleStatus[moduleId];
-                          const status = modStatus?.status || 'no_entregado';
-                          const activityLog = modStatus?.activityLog || [];
-
-                          return (
-                            <div key={moduleId} className="bg-slate-900/50 border border-slate-800 rounded-lg p-3">
-                              <div className="flex items-center justify-between mb-2">
-                                <p className="text-sm font-medium text-white">
-                                  Módulo {module.order}: {module.title}
-                                </p>
-                                <span className={`text-xs px-2 py-1 rounded font-bold ${
-                                  status === 'aprobado' ? 'bg-emerald-500/20 text-emerald-400' :
-                                  status === 'rechazado' ? 'bg-rose-500/20 text-rose-400' :
-                                  status === 'pendiente' ? 'bg-amber-500/20 text-amber-400' :
-                                  'bg-slate-800 text-slate-500'
-                                }`}>
-                                  {status === 'no_entregado' ? 'Sin entregar' : status.toUpperCase()}
-                                </span>
-                              </div>
-
-                              {modStatus?.feedback && (
-                                <p className="text-xs text-violet-300 mb-2 italic">"{modStatus.feedback}"</p>
-                              )}
-
-                              {modStatus?.deliveryLink && (
-                                <a href={modStatus.deliveryLink} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 hover:underline flex items-center gap-1 mb-1">
-                                  <FaExternalLinkAlt className="w-3 h-3" /> Link de entrega
-                                </a>
-                              )}
-                              {modStatus?.deliveryFile && modStatus?.deliveryFileName && (
-                                <a href={`/api/download?url=${encodeURIComponent(modStatus.deliveryFile)}&filename=${encodeURIComponent(modStatus.deliveryFileName)}`} target="_blank" rel="noopener noreferrer" className="text-xs text-rose-400 hover:underline flex items-center gap-1 mb-1">
-                                  <FaFilePdf className="w-3 h-3" /> {modStatus.deliveryFileName}
-                                </a>
-                              )}
-
-                              {activityLog.length > 0 && (
-                                <details className="mt-2">
-                                  <summary className="text-xs text-cyan-400 cursor-pointer hover:text-cyan-300 flex items-center gap-1">
-                                    <FaEye className="w-3 h-3" /> Ver actividad ({activityLog.length})
-                                  </summary>
-                                  <div className="mt-2 space-y-1 max-h-32 overflow-y-auto">
-                                    {activityLog.map((log: any, idx: number) => (
-                                      <div key={idx} className="flex items-center gap-2 text-xs text-slate-400 bg-slate-950/50 p-2 rounded">
-                                        {log.type === 'download' && <FaDownload className="w-3 h-3 text-rose-400" />}
-                                        {log.type === 'view' && <FaEye className="w-3 h-3 text-blue-400" />}
-                                        {log.type === 'link_open' && <FaExternalLinkAlt className="w-3 h-3 text-violet-400" />}
-                                        {log.type === 'submission' && <FaCheckCircle className="w-3 h-3 text-emerald-400" />}
-                                        {log.type === 'message' && <FaCommentDots className="w-3 h-3 text-amber-400" />}
-                                        <span className="flex-1">{log.description}</span>
-                                        <span className="text-slate-600">
-                                          {new Date(log.timestamp).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
-                                        </span>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </details>
-                              )}
-
-                              <button
-                                onClick={() => handleMessageStudent(student, moduleId)}
-                                className="mt-2 text-xs text-violet-400 hover:text-violet-300 flex items-center gap-1"
-                              >
-                                <FaEnvelope className="w-3 h-3" /> Enviar mensaje sobre este módulo
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {isProfessor && (
@@ -816,13 +633,6 @@ export default function CursoContenidoPage() {
                             <span className="text-[10px] uppercase tracking-wider text-slate-500 border border-slate-700 px-1.5 py-0.5 rounded">
                               {module.type}
                             </span>
-                            {module.assignmentType && (
-                              <span className="text-[10px] uppercase tracking-wider text-amber-400 border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 rounded flex items-center gap-1">
-                                <FaLayerGroup className="w-2.5 h-2.5" />
-                                {module.assignmentType === 'todos' ? 'Para todos' : `${module.assignedStudentIds?.length || 0} alumnos`}
-                                {module.customGroupName && ` (${module.customGroupName})`}
-                              </span>
-                            )}
                           </div>
                           <h4 className="text-white font-semibold mb-1">{module.title}</h4>
                           {module.description && <p className="text-sm text-slate-400 mb-2">{module.description}</p>}
@@ -894,15 +704,54 @@ export default function CursoContenidoPage() {
                             )}
                           </div>
 
+                          {/* ✅ SECCIÓN DIRECTA DE DESBLOQUEO MANUAL (SOLO PROFESOR) */}
                           {isProfessor && (
-                            <div className="mt-4 pt-4 border-t border-slate-700/50">
+                            <div className="mt-6 pt-4 border-t border-slate-700/50">
+                              <h4 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
+                                <FaLockOpen className="text-cyan-400" /> Desbloqueo Manual
+                              </h4>
+                              <p className="text-xs text-slate-400 mb-3">
+                                Selecciona alumnos para desbloquear este módulo, sin importar su progreso anterior.
+                              </p>
+                              <div className="max-h-40 overflow-y-auto space-y-2 border border-slate-700 rounded-lg p-3 bg-slate-900/50">
+                                {courseStudents.length === 0 ? (
+                                  <p className="text-xs text-slate-500">No hay alumnos en este curso.</p>
+                                ) : (
+                                  courseStudents.map((student: any) => {
+                                    const sId = getStudentId(student);
+                                    const isUnlocked = module.unlockedFor?.includes(sId);
+                                    return (
+                                      <div key={sId} className="flex items-center justify-between p-2 rounded bg-slate-800/50 hover:bg-slate-800 transition-colors">
+                                        <span className="text-sm text-slate-300 truncate pr-2">{getStudentName(student)}</span>
+                                        <button
+                                          onClick={() => handleUnlockModule(moduleId, sId, getStudentName(student))}
+                                          disabled={isUnlocked}
+                                          className={`text-xs px-3 py-1.5 rounded transition-colors flex items-center gap-1.5 font-medium ${
+                                            isUnlocked 
+                                              ? 'bg-emerald-600/20 text-emerald-400 cursor-default' 
+                                              : 'bg-cyan-600/20 text-cyan-400 hover:bg-cyan-600/30'
+                                          }`}
+                                        >
+                                          {isUnlocked ? (
+                                            <><FaCheckCircle className="w-3 h-3" /> Desbloqueado</>
+                                          ) : (
+                                            <><FaLockOpen className="w-3 h-3" /> Desbloquear</>
+                                          )}
+                                        </button>
+                                      </div>
+                                    );
+                                  })
+                                )}
+                              </div>
+                              
                               <button
                                 onClick={() => fetchSubmissions(moduleId)}
-                                className="text-xs text-violet-400 hover:text-violet-300 mb-3 flex items-center gap-1 font-semibold"
+                                className="text-xs text-violet-400 hover:text-violet-300 mt-4 mb-3 flex items-center gap-1 font-semibold"
                               >
                                 <FaSpinner className={`w-3 h-3 ${loadingSubmissions ? 'animate-spin' : ''}`} />
                                 {loadingSubmissions ? 'Cargando...' : `📥 Ver entregas (${moduleSubmissions.length})`}
                               </button>
+
                               {moduleSubmissions.length > 0 ? (
                                 <div className="space-y-3">
                                   {moduleSubmissions.map((sub) => (
@@ -915,35 +764,8 @@ export default function CursoContenidoPage() {
                                           </p>
                                           {sub.deliveryLink && (
                                             <a href={sub.deliveryLink} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 hover:underline flex items-center gap-1 mt-1">
-                                              <FaExternalLinkAlt className="w-3 h-3" /> Ver link de entrega
+                                              <FaExternalLinkAlt className="w-3 h-3" /> Ver link
                                             </a>
-                                          )}
-                                          {sub.deliveryFile && sub.deliveryFileName && (
-                                            <a href={`/api/download?url=${encodeURIComponent(sub.deliveryFile)}&filename=${encodeURIComponent(sub.deliveryFileName)}`} target="_blank" rel="noopener noreferrer" className="text-xs text-rose-400 hover:underline flex items-center gap-1 mt-1">
-                                              <FaFilePdf className="w-3 h-3" /> {sub.deliveryFileName}
-                                            </a>
-                                          )}
-                                          {sub.activityLog && sub.activityLog.length > 0 && (
-                                            <details className="mt-2">
-                                              <summary className="text-xs text-cyan-400 cursor-pointer hover:text-cyan-300 flex items-center gap-1">
-                                                <FaEye className="w-3 h-3" /> Actividad ({sub.activityLog.length})
-                                              </summary>
-                                              <div className="mt-2 space-y-1 max-h-24 overflow-y-auto">
-                                                {sub.activityLog.map((log: any, idx: number) => (
-                                                  <div key={idx} className="flex items-center gap-2 text-xs text-slate-400 bg-slate-900/50 p-1.5 rounded">
-                                                    {log.type === 'download' && <FaDownload className="w-2.5 h-2.5 text-rose-400" />}
-                                                    {log.type === 'view' && <FaEye className="w-2.5 h-2.5 text-blue-400" />}
-                                                    {log.type === 'link_open' && <FaExternalLinkAlt className="w-2.5 h-2.5 text-violet-400" />}
-                                                    {log.type === 'submission' && <FaCheckCircle className="w-2.5 h-2.5 text-emerald-400" />}
-                                                    {log.type === 'message' && <FaCommentDots className="w-2.5 h-2.5 text-amber-400" />}
-                                                    <span className="flex-1 truncate">{log.description}</span>
-                                                    <span className="text-slate-600 text-[10px]">
-                                                      {new Date(log.timestamp).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
-                                                    </span>
-                                                  </div>
-                                                ))}
-                                              </div>
-                                            </details>
                                           )}
                                         </div>
                                         <span className={`text-[10px] px-2 py-1 rounded font-bold ${
@@ -968,7 +790,7 @@ export default function CursoContenidoPage() {
                                         <textarea
                                           name="feedback"
                                           defaultValue={sub.feedback || ''}
-                                          placeholder="Escribe tu devolución..."
+                                          placeholder="Devolución..."
                                           className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
                                           rows={2}
                                         />

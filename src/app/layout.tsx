@@ -138,7 +138,7 @@ export default function RootLayout({
             />
           </main>
 
-          <Footer />
+        
         </Providers>
       </body>
     </html>

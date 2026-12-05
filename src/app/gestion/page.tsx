@@ -7,10 +7,7 @@ import Link from 'next/link';
 import {
   FaShieldAlt, FaUsers, FaBookOpen, FaClipboardCheck, FaCog, FaArrowRight,
   FaUserGraduate, FaCalendarAlt, FaVideo, FaLightbulb, FaComments, FaEnvelope, FaTimes, FaInbox,
-  FaMugHot, FaCopy, FaCheck, FaExternalLinkAlt,
-  FaSitemap,
-  FaProjectDiagram,
-  FaDatabase
+  FaSitemap, FaProjectDiagram, FaDatabase, FaTools
 } from 'react-icons/fa';
 import CoffeeModal from '../components/coffebutton/CoffeeModal';
 import CoffeeButton from '../components/coffebutton/CoffeeButton';
@@ -104,6 +101,7 @@ interface ModuleCardProps {
   href: string;
   color: string;
   available: boolean;
+  isLabTrigger?: boolean;
 }
 
 function ModuleCard({ title, description, icon, href, color, available }: ModuleCardProps) {
@@ -141,8 +139,9 @@ export default function PanelGestionPage() {
   const [unreadSuggestionsCount, setUnreadSuggestionsCount] = useState(0);
   const [showSuggestionsAlert, setShowSuggestionsAlert] = useState(false);
   const [showCoffeeModal, setShowCoffeeModal] = useState(false);
-
-
+  
+  // 🆕 Estado para el modal del laboratorio
+  const [showLabModal, setShowLabModal] = useState(false);
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -242,8 +241,6 @@ export default function PanelGestionPage() {
     setShowForumAlert(false);
   };
 
-
-
   if (status === 'loading' || isAuthorized === null || !mounted) {
     return (
       <div className={`min-h-screen ${theme.bg} flex items-center justify-center`}>
@@ -256,18 +253,36 @@ export default function PanelGestionPage() {
 
   const suggestionHref = userRole === 'alumno' ? '/aula/sugerencias' : '/admin/sugerencias';
 
+  // 🆕 Herramientas agrupadas en el Laboratorio (con sus respectivos roles)
+  const labTools = [
+    { title: "Catálogo de Cursos", desc: "Explora los cursos disponibles e inscríbete.", href: "/aula/cursos-disponibles", icon: <FaBookOpen className="w-5 h-5" />, color: "from-emerald-600 to-teal-600", roles: ["alumno"] },
+    { title: "IDE y Compilador", desc: "Escribe, compila y ejecuta código en tu navegador.", href: "/aula/ide", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Diagramas de Flujo", desc: "Crea diagramas de flujo y genera código automáticamente.", href: "/editor-flujo", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Casos de Uso", desc: "Modela actores y casos de uso, documenta escenarios.", href: "/casos-de-uso", icon: <FaSitemap className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Diagrama de Clases", desc: "Arma clases y relaciones arrastrando piezas.", href: "/editor-poo", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Diagramas de Secuencia", desc: "Modela la interacción entre objetos en el tiempo.", href: "/sequence-diagram", icon: <FaProjectDiagram className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Entidad-Relación", desc: "Modela entidades, atributos y relaciones.", href: "/diagrama-er", icon: <FaDatabase className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Diagnóstico", desc: "Descubre qué sabes y por dónde empezar, sin nota.", href: "/aula/diagnostico", icon: <FaClipboardCheck className="w-5 h-5" />, color: "from-violet-600 to-fuchsia-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
+  ];
+
   const allModules = [
     { title: "Gestión de Usuarios", description: "Administra alumnos, profesores y roles del sistema.", icon: <FaUsers className="w-6 h-6" />, href: "/admin", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["admin", "superadmin"] },
     { title: "Cursos y Materias", description: "Crea y administra tus cursos y revisa a tus alumnos.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["admin", "superadmin", "profesor"] },
     { title: "Mis Cursos", description: "Accede a las clases en vivo, materiales y tareas.", icon: <FaUserGraduate className="w-6 h-6" />, href: "/aula/mis-cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
-    { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos-disponibles", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno"] },
-    { title: "Ide y Compilador en la Nube", description: "Escribe, compila y ejecuta código en tu navegador.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/ide", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Editor de Diagramas de Flujo", description: "Crea diagramas de flujo y genera código automáticamente.", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-flujo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] }, { title: "Editor de Casos de Uso", description: "Modela actores y casos de uso, documenta escenarios y exporta tu diagrama.", icon: <FaSitemap className="w-6 h-6" />, href: "/casos-de-uso", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Editor Poo", description: "Arma clases y relaciones arrastrando piezas y mira el código generado.", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-poo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Editor de Diagramas de Secuencia", description: "Modela la interacción entre objetos en el tiempo y exporta a SVG, PNG, PlantUML o Mermaid.", icon: <FaProjectDiagram className="w-6 h-6" />, href: "/sequence-diagram", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Editor Entidad-Relación", description: "Modela entidades, atributos y relaciones, y exporta a SQL, Prisma, PNG o SVG.", icon: <FaDatabase className="w-6 h-6" />, href: "/diagrama-er", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Diagnóstico de Conocimientos", description: "Descubre qué sabes y por dónde empezar, sin nota.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/diagnostico", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+    
+    // 🆕 MÓDULO AGRUPADOR (Reemplaza a las 8 tarjetas individuales)
+    { 
+      title: "🛠️ Laboratorio de Desarrollo", 
+      description: "Accede a todos los editores visuales, compiladores y herramientas de diagnóstico en un solo lugar.", 
+      icon: <FaTools className="w-6 h-6" />, 
+      href: "#", 
+      color: "from-blue-600 to-indigo-600", 
+      available: true, 
+      roles: ["alumno", "profesor", "admin", "superadmin"],
+      isLabTrigger: true 
+    },
+
     { title: "Resultados del Diagnóstico", description: "Mira cómo llegan tus alumnos y administra el banco de preguntas.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/diagnostico/gestion", color: "from-emerald-600 to-teal-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     { title: "Foro de Dudas", description: "Comparte dudas, ayuda a compañeros y aprende colaborativamente.", icon: <FaComments className="w-6 h-6" />, href: "/aula/foro", color: "from-cyan-600 to-blue-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Buzón de correo", description: userRole === 'alumno' ? "Envía tus comentarios y sugerencias al equipo docente." : "Revisa y gestiona las sugerencias enviadas por los alumnos.", icon: <FaLightbulb className="w-6 h-6" />, href: suggestionHref, color: "from-amber-500 to-orange-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
@@ -310,10 +325,6 @@ export default function PanelGestionPage() {
               Volver al sitio público
             </Link>
           </div>
-
-
-
-
         </div>
 
         {showSuggestionsAlert && unreadSuggestionsCount > 0 && userRole !== 'alumno' && (
@@ -382,13 +393,69 @@ export default function PanelGestionPage() {
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visibleModules.map((module, index) => (
-            <ModuleCard key={index} {...module} />
-          ))}
+          {visibleModules.map((module, index) => {
+            // 🆕 Renderizado especial para el botón del Laboratorio
+            if (module.isLabTrigger) {
+              return (
+                <button
+                  key={index}
+                  onClick={() => setShowLabModal(true)}
+                  className={`group relative flex flex-col p-6 rounded-2xl border backdrop-blur-sm transition-all duration-300 text-left w-full ${theme.bgCard} ${theme.border} hover:border-blue-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-900/20`}
+                >
+                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${module.color} flex items-center justify-center text-white mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+                    {module.icon}
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-2 group-hover:text-blue-300 transition-colors">{module.title}</h3>
+                  <p className="text-sm text-slate-400 leading-relaxed mb-4 flex-grow">{module.description}</p>
+                  <div className="flex items-center gap-2 text-sm font-medium text-blue-400 group-hover:text-blue-300 transition-colors">
+                    Abrir laboratorio <FaArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </button>
+              );
+            }
+            
+            // Renderizado normal para el resto de los módulos
+            return <ModuleCard key={index} {...module} />;
+          })}
         </div>
       </div>
 
+      {/* 🆕 MODAL DEL LABORATORIO DE DESARROLLO */}
+      {showLabModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowLabModal(false)}>
+          <div className={`${theme.bgCard} border ${theme.border} rounded-2xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto relative animate-in fade-in zoom-in-95 duration-200`} onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setShowLabModal(false)} className="absolute top-4 right-4 p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
+              <FaTimes className="w-5 h-5" />
+            </button>
+            
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto mb-4 border border-blue-500/20">
+                <FaTools className="w-8 h-8 text-blue-400" />
+              </div>
+              <h2 className="text-2xl font-bold text-white mb-2">Laboratorio de Desarrollo</h2>
+              <p className="text-slate-400">Selecciona la herramienta que deseas utilizar</p>
+            </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Filtramos las herramientas según el rol del usuario, igual que con los módulos principales */}
+              {labTools.filter(tool => tool.roles.includes(userRole)).map((tool, idx) => (
+                <Link
+                  key={idx}
+                  href={tool.href}
+                  onClick={() => setShowLabModal(false)}
+                  className={`group relative flex flex-col p-5 rounded-xl border backdrop-blur-sm transition-all duration-300 ${theme.bgCard} ${theme.border} hover:border-blue-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-lg`}
+                >
+                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${tool.color} flex items-center justify-center text-white mb-3 shadow group-hover:scale-110 transition-transform`}>
+                    {tool.icon}
+                  </div>
+                  <h3 className="text-base font-bold text-white mb-1">{tool.title}</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">{tool.desc}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <CoffeeModal
         isOpen={showCoffeeModal}

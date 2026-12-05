@@ -9,7 +9,8 @@ import {
   FaUserGraduate, FaCalendarAlt, FaVideo, FaLightbulb, FaComments, FaEnvelope, FaTimes, FaInbox,
   FaMugHot, FaCopy, FaCheck, FaExternalLinkAlt,
   FaSitemap,
-  FaProjectDiagram
+  FaProjectDiagram,
+  FaDatabase
 } from 'react-icons/fa';
 import CoffeeModal from '../components/coffebutton/CoffeeModal';
 import CoffeeButton from '../components/coffebutton/CoffeeButton';
@@ -262,10 +263,13 @@ export default function PanelGestionPage() {
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos-disponibles", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno"] },
     { title: "Ide y Compilador en la Nube", description: "Escribe, compila y ejecuta código en tu navegador.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/ide", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+
+    { title: "Editor de Diagramas de Flujo", description: "Crea diagramas de flujo y genera código automáticamente.", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-flujo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] }, { title: "Editor de Casos de Uso", description: "Modela actores y casos de uso, documenta escenarios y exporta tu diagrama.", icon: <FaSitemap className="w-6 h-6" />, href: "/casos-de-uso", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Editor Poo", description: "Arma clases y relaciones arrastrando piezas y mira el código generado.", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-poo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Editor de Diagramas de Flujo", description: "Crea diagramas de flujo y genera código automáticamente.", icon: <FaBookOpen className="w-6 h-6" />, href: "/editor-flujo", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+
     { title: "Editor de Diagramas de Secuencia", description: "Modela la interacción entre objetos en el tiempo y exporta a SVG, PNG, PlantUML o Mermaid.", icon: <FaProjectDiagram className="w-6 h-6" />, href: "/sequence-diagram", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Editor de Casos de Uso", description: "Modela actores y casos de uso, documenta escenarios y exporta tu diagrama.", icon: <FaSitemap className="w-6 h-6" />, href: "/casos-de-uso", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Editor Entidad-Relación", description: "Modela entidades, atributos y relaciones, y exporta a SQL, Prisma, PNG o SVG.", icon: <FaDatabase className="w-6 h-6" />, href: "/diagrama-er", color: "from-blue-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+
     { title: "Diagnóstico de Conocimientos", description: "Descubre qué sabes y por dónde empezar, sin nota.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/diagnostico", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Resultados del Diagnóstico", description: "Mira cómo llegan tus alumnos y administra el banco de preguntas.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/diagnostico/gestion", color: "from-emerald-600 to-teal-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     { title: "Foro de Dudas", description: "Comparte dudas, ayuda a compañeros y aprende colaborativamente.", icon: <FaComments className="w-6 h-6" />, href: "/aula/foro", color: "from-cyan-600 to-blue-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },

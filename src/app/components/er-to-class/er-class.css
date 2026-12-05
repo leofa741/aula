@@ -1,0 +1,17 @@
+.ws { display: flex; flex-direction: column; height: 100%; }
+.ws-tabs { display: flex; gap: 4px; padding: 6px 10px; background: #0f172a; }
+.ws-tabs button { font: 13px "Segoe UI", system-ui, sans-serif; padding: 6px 14px; border: 0; border-radius: 4px; background: #1e293b; color: #e2e8f0; cursor: pointer; }
+.ws-tabs button.is-active { background: #0ea5e9; color: #fff; }
+.ws-tabs button:disabled { opacity: .5; }
+.ws-body { position: relative; flex: 1; min-height: 0; }
+.ws-overlay { position: absolute; inset: 0; z-index: 20; }
+.uml-class { position: relative; width: 100%; height: 100%; background: #fffbeb; border: 1.5px solid #334155; color: #0f172a; font-size: 12.5px; }
+.uml-class.is-selected { box-shadow: 0 0 0 3px #38bdf8; }
+.uml-class header { display: flex; flex-direction: column; align-items: center; padding: 6px; background: #fde68a; }
+.uml-class ul { list-style: none; margin: 0; padding: 4px 10px; min-height: 28px; border-top: 1px solid #334155; }
+.uml-class li { height: 19px; white-space: nowrap; }
+.er-editor .react-flow__edge-path.uml-edge { stroke: #334155; stroke-width: 1.4; }
+.er-editor .react-flow__edge-path.uml-dependency { stroke-dasharray: 6 4; }
+.er-editor .react-flow__edge-path.uml-edge.is-selected { stroke: #0ea5e9; stroke-width: 2.4; }
+.uml-label { position: absolute; padding: 0 3px; background: rgba(255,255,255,.9); font-size: 11.5px; color: #0f172a; }
+.uml-name { font-style: italic; }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import Footer from '../components/footer/Footer';
 
 // ─────────────────────────────────────────────────────────────
 // 🔹 Iconos Minimalistas
@@ -343,6 +344,7 @@ export default function Contact() {
           </div>
         </div>
       </div>
+        <Footer />
     </div>
   );
 }

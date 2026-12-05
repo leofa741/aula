@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import Footer from '../components/footer/Footer';
 
 // ─────────────────────────────────────────────────────────────
 // 🔹 ICONOS MINIMALISTAS (Stroke fino, elegantes, temática educativa)
@@ -217,6 +218,7 @@ export default function AulaVirtualPage() {
 
 
       </div>
+        <Footer />
     </div>
   );
 }

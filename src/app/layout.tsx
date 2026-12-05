@@ -7,7 +7,7 @@ import { Montserrat } from "next/font/google";
 // @ts-ignore: Next.js handles this CSS side-effect import during compilation.
 import "./globals.css";
 import Navbar from "./components/navbar/Navbar";
-import Footer from "./components/footer/Footer";
+
 import { Providers } from "./providers/Providers";
 import { ToastContainer } from "react-toastify";
 import { Analytics } from "@vercel/analytics/react"

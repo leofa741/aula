@@ -1,6 +1,7 @@
 'use client';
 
 import { FaBookOpen, FaCheckCircle, FaClock, FaGraduationCap, FaHeart, FaUsers } from 'react-icons/fa';
+import Footer from './components/footer/Footer';
 
 export default function HomePage() {
   return (
@@ -197,13 +198,8 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* FOOTER SIMPLE */}
-      <footer className="relative z-10 border-t border-slate-800 py-8 text-center">
-        <p className="text-slate-600 text-sm">
-          © {new Date().getFullYear()}
-           A Tu Tiempo · Acompañamiento académico
-        </p>
-      </footer>
+   
+        <Footer />
     </div>
   );
 }

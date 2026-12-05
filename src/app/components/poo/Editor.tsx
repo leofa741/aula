@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, type DragEvent } from "react";
+import { useCallback, useMemo, useState, type DragEvent, useRef } from "react";
 import {
   Background,
   Controls,
@@ -13,6 +13,7 @@ import {
   type Connection,
   type NodeTypes,
 } from "@xyflow/react";
+import { toPng } from "html-to-image"; 
 import "@xyflow/react/dist/style.css";
 import "./poo.css";
 
@@ -24,8 +25,8 @@ import { generate } from "@/lib/poo/generators";
 import { applyRelation, buildEdge } from "@/lib/poo/relations";
 import { SAMPLE_EDGES, SAMPLE_NODES } from "@/lib/poo/sample";
 import { uid, type ClassData, type ClassNodeType, type Kind, type Lang, type Relation, type RelEdge } from "@/lib/poo/types";
+import { FaImage } from "react-icons/fa";
 
-// Definido afuera del componente para que React Flow no lo recree en cada render.
 const nodeTypes: NodeTypes = { clase: ClassNode };
 
 type Selection = { type: "node" | "edge"; id: string } | null;
@@ -44,11 +45,14 @@ function newClass(kind: Kind, nodes: ClassNodeType[]): ClassData {
 }
 
 function EditorInner() {
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, fitView } = useReactFlow();
+  
   const [nodes, setNodes, onNodesChange] = useNodesState<ClassNodeType>(SAMPLE_NODES);
   const [edges, setEdges, onEdgesChange] = useEdgesState<RelEdge>(SAMPLE_EDGES);
   const [sel, setSel] = useState<Selection>(null);
   const [lang, setLang] = useState<Lang>("java");
+  
+  const flowRef = useRef<HTMLDivElement>(null);
 
   const addNode = useCallback(
     (kind: Kind, position?: { x: number; y: number }) => {
@@ -85,7 +89,6 @@ function EditorInner() {
       const src = nodes.find((n) => n.id === c.source);
       const tgt = nodes.find((n) => n.id === c.target);
       if (!src || !tgt || src.id === tgt.id) return;
-      // Sugerencia automática: hacia una interfaz se "implementa"; si no, se "hereda".
       const relation: Relation =
         tgt.data.kind === "interface" && src.data.kind !== "interface" ? "implementa" : "herencia";
       const edge = buildEdge(c, relation);
@@ -130,6 +133,47 @@ function EditorInner() {
 
   const { code, warnings } = useMemo(() => generate(nodes, edges, lang), [nodes, edges, lang]);
 
+  // 🆕 FUNCIÓN MEJORADA: Excluye tanto el botón como los controles de zoom
+  const exportToPng = async () => {
+    if (flowRef.current === null) return;
+
+    try {
+      // 1. Ajustamos la vista para que todo el diagrama entre en la imagen
+      fitView({ padding: 2.4 });
+      
+      // 2. Esperamos a que termine la animación de zoom/pan de React Flow
+      await new Promise((resolve) => setTimeout(resolve, 250));
+
+      // 3. Generamos la imagen con fondo blanco y letras negras
+      const dataUrl = await toPng(flowRef.current, {
+        quality: 1.0, // Máxima calidad
+        backgroundColor: '#ffffff', // Fondo blanco
+        style: {
+          backgroundColor: '#ffffff',
+          color: '#000000', // Fuerza el color de texto base a negro
+        },
+        // 🆕 FILTRO ROBUSTO: Excluye el botón Y los controles de zoom
+        filter: (node) => {
+          if (node instanceof HTMLElement) {
+            // Excluir nuestro botón de exportar por su ID
+            if (node.id === 'btn-exportar-png') return false;
+            // Excluir los controles de zoom de React Flow por su clase
+            if (node.classList.contains('react-flow__controls')) return false;
+          }
+          return true; // Incluir todo lo demás
+        },
+      });
+
+      // 4. Descargamos la imagen
+      const link = document.createElement('a');
+      link.download = 'diagrama-poo.png';
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Error al exportar la imagen:', err);
+    }
+  };
+
   return (
     <div className="poo-root">
       <Palette
@@ -148,12 +192,23 @@ function EditorInner() {
 
       <div
         className="poo-canvas"
+        ref={flowRef}
         onDrop={onDrop}
         onDragOver={(e) => {
           e.preventDefault();
           e.dataTransfer.dropEffect = "move";
         }}
       >
+        {/* Botón flotante con ID único para que el filtro lo encuentre y lo excluya */}
+        <button
+          id="btn-exportar-png"
+          onClick={exportToPng}
+          className="absolute top-4 left-4 z-10 flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-900 hover:bg-emerald-500/20 shadow-lg transition-colors"
+          title="Exportar diagrama como imagen PNG"
+        >
+          <FaImage /> Exportar PNG
+        </button>
+
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -168,11 +223,11 @@ function EditorInner() {
           fitView
           fitViewOptions={{ padding: 0.2 }}
           proOptions={{ hideAttribution: true }}
-
         >
           <Background gap={20} />
           <Controls showInteractive={false} />
         </ReactFlow>
+        
         {nodes.length === 0 && (
           <p className="poo-empty">Lienzo vacío. Arrastrá una clase desde el panel izquierdo.</p>
         )}

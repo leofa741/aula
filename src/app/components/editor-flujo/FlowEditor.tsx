@@ -2,7 +2,7 @@
 'use client';
 
 import '@xyflow/react/dist/style.css';
-import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type DragEvent, useRef } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -17,10 +17,11 @@ import {
   type Edge,
   type Node,
 } from '@xyflow/react';
+import { toPng } from 'html-to-image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { FaArrowLeft, FaCopy, FaDownload, FaTrash } from 'react-icons/fa';
+import { FaArrowLeft, FaCopy, FaDownload, FaTrash, FaImage } from 'react-icons/fa';
 
 import { nodeTypes } from './nodes';
 import { TEMPLATES, edgeBase } from './templates';
@@ -29,8 +30,8 @@ import { AdjustableEdge } from './CustomEdge';
 
 type FlowEdge = Edge<{ 
   label?: string; 
-  chX1?: number;  // ✅ Primer handle
-  chX2?: number;  // ✅ Segundo handle
+  chX1?: number;
+  chX2?: number;
 }>;
 
 const PALETTE = [
@@ -77,6 +78,11 @@ function Editor() {
   const { screenToFlowPosition, fitView } = useReactFlow();
   const [lang, setLang] = useState<Lang>('c');
   const [copied, setCopied] = useState(false);
+  
+  // 🆕 Estado para saber si estamos exportando (para ocultar controles)
+  const [isExporting, setIsExporting] = useState(false);
+
+  const flowRef = useRef<HTMLDivElement>(null);
 
   const { code, warnings } = useMemo(
     () => generateCode(nodes as any, edges as any, lang),
@@ -116,6 +122,7 @@ function Editor() {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
   };
+  
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     const i = Number(e.dataTransfer.getData('application/flow-item'));
@@ -126,7 +133,6 @@ function Editor() {
   const loadTemplate = (key: string) => {
     const t = TEMPLATES[key];
     setNodes(t.nodes);
-    // ✅ Mapear edges para que tengan type: 'custom' y markerEnd
     setEdges(t.edges.map((e) => ({ ...edgeBase, ...e, type: 'custom', markerEnd: 'arrow' } as FlowEdge)));
     setTimeout(() => fitView({ padding: 0.2 }), 50);
   };
@@ -142,13 +148,50 @@ function Editor() {
     setTimeout(() => setCopied(false), 1500);
   };
 
-  const download = () => {
+  const downloadCode = () => {
     const blob = new Blob([code], { type: 'text/plain' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `${lang === 'java' ? 'Main' : 'programa'}.${LANG_EXT[lang]}`;
     a.click();
     URL.revokeObjectURL(a.href);
+  };
+
+  // 🆕 FUNCIÓN MEJORADA PARA EXPORTAR COMO PNG (Sin controles ni minimapa)
+  const exportToPng = async () => {
+    if (flowRef.current === null) return;
+
+    // 1. Ocultamos controles y minimapa
+    setIsExporting(true);
+
+    // 2. Esperamos un momento a que React actualice el DOM
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    try {
+      // 3. Ajustamos la vista para que todo el diagrama entre en la imagen
+      fitView({ padding: 0.2 });
+      
+      // 4. Esperamos a que termine la animación de zoom/pan de React Flow
+      await new Promise((resolve) => setTimeout(resolve, 150));
+
+      const dataUrl = await toPng(flowRef.current, {
+        quality: 1.0,
+        backgroundColor: '#020617', // Coincide con bg-slate-950
+        style: {
+          background: '#020617',
+        },
+      });
+
+      const link = document.createElement('a');
+      link.download = 'diagrama-de-flujo.png';
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Error al exportar la imagen:', err);
+    } finally {
+      // 5. Volvemos a mostrar los controles
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -159,22 +202,35 @@ function Editor() {
           <FaArrowLeft /> Panel
         </Link>
         <h1 className="mr-4 text-lg font-bold">Editor de Diagramas de Flujo</h1>
-        <span className="text-xs text-slate-500">Ejemplos:</span>
-        {Object.entries(TEMPLATES).map(([k, t]) => (
+        
+        <div className="hidden md:flex items-center gap-2">
+          <span className="text-xs text-slate-500">Ejemplos:</span>
+          {Object.entries(TEMPLATES).map(([k, t]) => (
+            <button
+              key={k}
+              onClick={() => loadTemplate(k)}
+              className="rounded-lg border border-violet-500/40 bg-violet-500/10 px-3 py-1 text-xs text-violet-200 hover:bg-violet-500/20"
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
+
+        <div className="ml-auto flex items-center gap-2">
           <button
-            key={k}
-            onClick={() => loadTemplate(k)}
-            className="rounded-lg border border-violet-500/40 bg-violet-500/10 px-3 py-1 text-xs text-violet-200 hover:bg-violet-500/20"
+            onClick={exportToPng}
+            className="flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-200 hover:bg-emerald-500/20"
+            title="Descargar diagrama como imagen"
           >
-            {t.name}
+            <FaImage /> Exportar PNG
           </button>
-        ))}
-        <button
-          onClick={clearAll}
-          className="ml-auto flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:bg-slate-800"
-        >
-          <FaTrash /> Limpiar
-        </button>
+          <button
+            onClick={clearAll}
+            className="flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:bg-slate-800"
+          >
+            <FaTrash /> Limpiar
+          </button>
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -198,13 +254,13 @@ function Editor() {
             • <b>Decisión</b>: salida <span className="text-emerald-300">Sí</span> abajo, <span className="text-rose-300">No</span> a la derecha.
             <br />• Para un <b>for</b>: Inicialización → Decisión → … → Actualización → vuelve a la Decisión.
             <br />• Para <b>do-while</b>: la Decisión vuelve al primer nodo del cuerpo.
-            <br />• Seleccioná y presioná <kbd>Supr</kbd> para borrar.
+            <br />• Seleccioná y presioná <kbd className="rounded bg-slate-800 px-1">Supr</kbd> para borrar.
             <br />• <b>Arrastrá el handle violeta</b> de las líneas para acomodarlas.
           </p>
         </aside>
 
         {/* Lienzo */}
-        <div className="relative min-h-[50vh] flex-1">
+        <div ref={flowRef} className="relative min-h-[50vh] flex-1 bg-slate-950">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -219,11 +275,12 @@ function Editor() {
             fitView
             proOptions={{ hideAttribution: true }}
           >
-            <Background gap={20} />
-            <Controls />
-            <MiniMap pannable zoomable className="!bg-slate-900" />
+            <Background gap={20} color="#1e293b" />
             
-            {/* ✅ Definición del marker de flecha */}
+            {/* 🆕 Solo mostramos Controles y MiniMapa si NO estamos exportando */}
+            {!isExporting && <Controls className="!bg-slate-900 !border-slate-700" />}
+            {!isExporting && <MiniMap pannable zoomable className="!bg-slate-900 !border-slate-700" />}
+            
             <svg style={{ position: 'absolute', top: 0, left: 0, width: 0, height: 0 }}>
               <defs>
                 <marker
@@ -256,14 +313,14 @@ function Editor() {
                 {l.label}
               </button>
             ))}
-            <button onClick={copy} className="ml-auto rounded-md bg-slate-800 p-2 text-xs hover:bg-slate-700" title="Copiar">
+            <button onClick={copy} className="ml-auto rounded-md bg-slate-800 p-2 text-xs hover:bg-slate-700" title="Copiar código">
               <FaCopy />
             </button>
-            <button onClick={download} className="rounded-md bg-slate-800 p-2 text-xs hover:bg-slate-700" title="Descargar">
+            <button onClick={downloadCode} className="rounded-md bg-slate-800 p-2 text-xs hover:bg-slate-700" title="Descargar código">
               <FaDownload />
             </button>
           </div>
-          {copied && <div className="bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">¡Copiado!</div>}
+          {copied && <div className="bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">¡Código copiado!</div>}
           {warnings.length > 0 && (
             <ul className="space-y-1 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
               {[...new Set(warnings)].map((w, i) => (

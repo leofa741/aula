@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 // Altura de tu nav en píxeles (ajustala hasta que quede justo)
-const NAV_H = 110;
+const NAV_H = 140;
 
 export default async function EditorPooPage() {
   // 1. Obtenemos la sesión en el servidor

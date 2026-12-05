@@ -3,6 +3,8 @@
 import "@xyflow/react/dist/style.css";
 import "./sequence-diagram.css";
 
+import Swal from "sweetalert2";
+
 import {
   Background,
   BackgroundVariant,
@@ -88,7 +90,6 @@ function Editor({
   const [activeKind, setActiveKind] = useState<MessageKind>("sync");
   const [exportOpen, setExportOpen] = useState(false);
   const [focusToken, setFocusToken] = useState(0);
-  const [toast, setToast] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Record<string, number> | undefined>(undefined);
@@ -110,9 +111,17 @@ function Editor({
   }, [rawSelection, diagram]);
 
   /* ───────── utilidades ───────── */
-  const say = useCallback((msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 3200);
+  // Avisos breves (toast de SweetAlert2)
+  const say = useCallback((msg: string, icon: "info" | "success" | "error" | "warning" = "info") => {
+    void Swal.fire({
+      toast: true,
+      position: "bottom",
+      icon,
+      title: msg,
+      showConfirmButton: false,
+      timer: 3200,
+      timerProgressBar: true,
+    });
   }, []);
 
   const fit = useCallback(
@@ -295,7 +304,7 @@ function Editor({
   };
 
   const doAddFragment = (op: FragmentOperator) => {
-    if (selection.type !== "row") return say("Selecciona primero un mensaje para envolverlo.");
+    if (selection.type !== "row") return say("Selecciona primero un mensaje para envolverlo.", "warning");
     let id = "";
     commit((d) => {
       const r = addFragment(d, op, selection.id);
@@ -399,8 +408,20 @@ function Editor({
           onUndo={undo}
           onRedo={redo}
           onFit={() => fit(0)}
-          onNew={() => {
-            if (hasContent && !window.confirm("¿Empezar un diagrama nuevo? Se descartará el actual (puedes deshacer con Ctrl+Z).")) return;
+          onNew={async () => {
+            if (hasContent) {
+              const { isConfirmed } = await Swal.fire({
+                title: "¿Empezar un diagrama nuevo?",
+                text: "Se descartará el actual. Puedes deshacer con Ctrl+Z.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Sí, empezar de nuevo",
+                cancelButtonText: "Cancelar",
+                confirmButtonColor: "#2563eb",
+                focusCancel: true,
+              });
+              if (!isConfirmed) return;
+            }
             commit(() => createEmptyDiagram());
             setSelection(NONE);
           }}
@@ -415,9 +436,9 @@ function Editor({
               commit(() => d);
               setSelection(NONE);
               fit();
-              say("Diagrama importado.");
+              say("Diagrama importado.", "success");
             } catch (e) {
-              say(e instanceof Error ? e.message : "No se pudo importar el archivo.");
+              say(e instanceof Error ? e.message : "No se pudo importar el archivo.", "error");
             }
           }}
           onExport={() => setExportOpen(true)}
@@ -490,11 +511,6 @@ function Editor({
               <div className="sdx-empty">
                 <strong>Lienzo vacío</strong>
                 <span>Añade participantes desde la caja de herramientas y arrastra desde su línea de vida para crear mensajes.</span>
-              </div>
-            )}
-            {toast && (
-              <div className="sdx-toast" role="status">
-                {toast}
               </div>
             )}
           </main>

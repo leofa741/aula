@@ -1,9 +1,11 @@
 "use client";
 import { useRef } from "react";
-import type { ERDiagramApi } from "../hooks/useERDiagram";
-import { downloadPng, downloadText, parseJson, toJson, toSvg } from "../lib/export";
-import { toIdentifier } from "../lib/relational";
+
+import { downloadPng, downloadText, parseJson, toJson, toSvg } from "@/app/components/er-editor/lib/export";
+
 import { askConfirm, showError } from "../lib/dialogs";
+import { ERDiagramApi } from "@/app/components/er-editor/hooks/useERDiagram";
+import { toIdentifier } from "@/app/components/er-editor/lib/relational";
 
 interface Props { api: ERDiagramApi; grid: boolean; onToggleGrid: () => void; onFit: () => void }
 

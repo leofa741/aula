@@ -6,6 +6,11 @@ export interface IActivityEntry {
   timestamp: Date;
 }
 
+export interface IDeliveredFile {
+  url: string;
+  name: string;
+}
+
 export interface ISubmission extends Document {
   moduleId: string;
   courseId: string;
@@ -13,19 +18,31 @@ export interface ISubmission extends Document {
   studentName: string;
   studentEmail: string;
   deliveryLink?: string;
-  deliveryFile?: string; // ✅ URL del PDF subido
-  deliveryFileName?: string; // ✅ Nombre original del archivo
+  deliveryFiles: IDeliveredFile[]; // ✅ NUEVO: múltiples archivos
+  deliveryFile?: string;           // legado: primer archivo (entregas viejas)
+  deliveryFileName?: string;       // legado
   status: 'pendiente' | 'aprobado' | 'rechazado';
   feedback?: string;
   submittedAt: Date;
-  activityLog: IActivityEntry[]; // ✅ Tracker de actividad
+  activityLog: IActivityEntry[];
 }
 
-const ActivityEntrySchema = new Schema<IActivityEntry>({
-  type: { type: String, enum: ['download', 'view', 'link_open', 'submission', 'message'], required: true },
-  description: { type: String, required: true },
-  timestamp: { type: Date, default: Date.now }
-}, { _id: false });
+const ActivityEntrySchema = new Schema<IActivityEntry>(
+  {
+    type: { type: String, enum: ['download', 'view', 'link_open', 'submission', 'message'], required: true },
+    description: { type: String, required: true },
+    timestamp: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
+const DeliveredFileSchema = new Schema<IDeliveredFile>(
+  {
+    url: { type: String, required: true },
+    name: { type: String, required: true },
+  },
+  { _id: false }
+);
 
 const SubmissionSchema = new Schema<ISubmission>({
   moduleId: { type: String, required: true },
@@ -34,13 +51,15 @@ const SubmissionSchema = new Schema<ISubmission>({
   studentName: { type: String, required: true },
   studentEmail: { type: String, required: true },
   deliveryLink: { type: String },
-  deliveryFile: { type: String }, // ✅ URL del PDF
-  deliveryFileName: { type: String }, // ✅ Nombre original
+  deliveryFiles: { type: [DeliveredFileSchema], default: [] },
+  deliveryFile: { type: String },
+  deliveryFileName: { type: String },
   status: { type: String, enum: ['pendiente', 'aprobado', 'rechazado'], default: 'pendiente' },
   feedback: { type: String, default: '' },
   submittedAt: { type: Date, default: Date.now },
-  activityLog: [ActivityEntrySchema] // ✅ Tracker
+  activityLog: [ActivityEntrySchema],
 });
 
+// Reutiliza el modelo si ya estaba cargado (en dev, reiniciá el servidor tras cambiar el schema)
 const Submission = mongoose.models.Submission || mongoose.model<ISubmission>('Submission', SubmissionSchema);
 export default Submission;

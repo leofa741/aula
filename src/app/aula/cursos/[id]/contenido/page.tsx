@@ -6,8 +6,7 @@ import { useEffect, useState } from 'react';
 import {
   FaArrowLeft, FaSpinner, FaPlus, FaYoutube, FaFileAlt, FaFilePdf,
   FaTrash, FaExternalLinkAlt, FaEdit, FaCheckCircle, FaTimesCircle,
-  FaUsers, FaLayerGroup, FaLink, FaEnvelope, FaClock,
-  FaEye, FaDownload, FaCommentDots, FaLockOpen
+  FaUsers, FaLink, FaLockOpen
 } from 'react-icons/fa';
 import Swal from 'sweetalert2';
 
@@ -18,6 +17,8 @@ const theme = {
   textPrimary: 'text-white',
   textSecondary: 'text-slate-400'
 };
+
+const swalBase = { background: '#0f172a', color: '#f1f5f9' };
 
 interface Module {
   _id?: string;
@@ -35,12 +36,16 @@ interface Module {
   unlockedFor?: string[];
 }
 
+interface DeliveredFile { url: string; name: string; }
+interface TheoryFile { _id: string; name: string; url: string; }
+
 interface Submission {
   _id: string;
   studentId: any;
   studentName: string;
   studentEmail: string;
   deliveryLink?: string;
+  deliveryFiles?: DeliveredFile[];
   deliveryFile?: string;
   deliveryFileName?: string;
   status: 'pendiente' | 'aprobado' | 'rechazado';
@@ -57,6 +62,18 @@ const getStudentName = (student: any) => {
   return `${student.name || ''} ${student.lastName || ''}`.trim() || student.email || 'Alumno';
 };
 
+const getSubmissionFiles = (sub: Submission): DeliveredFile[] => {
+  if (sub.deliveryFiles && sub.deliveryFiles.length > 0) return sub.deliveryFiles;
+  if (sub.deliveryFile) return [{ url: sub.deliveryFile, name: sub.deliveryFileName || 'archivo.pdf' }];
+  return [];
+};
+
+const emptyForm = {
+  title: '', description: '', content: '',
+  type: 'texto' as 'texto' | 'video' | 'enlace' | 'pdf',
+  links: ['']
+};
+
 export default function CursoContenidoPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -71,11 +88,7 @@ export default function CursoContenidoPage() {
   const [loading, setLoading] = useState(true);
   const [courseStudents, setCourseStudents] = useState<any[]>([]);
 
-  const [formData, setFormData] = useState({
-    title: '', description: '', content: '',
-    type: 'texto' as 'texto' | 'video' | 'enlace' | 'pdf',
-    links: ['']
-  });
+  const [formData, setFormData] = useState({ ...emptyForm });
   const [assignmentType, setAssignmentType] = useState<'todos' | 'especificos' | 'grupo'>('todos');
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [customGroupName, setCustomGroupName] = useState('');
@@ -88,6 +101,11 @@ export default function CursoContenidoPage() {
 
   const [submissions, setSubmissions] = useState<Record<string, Submission[]>>({});
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
+
+  // 📚 Teoría (sección separada de los módulos)
+  const [theory, setTheory] = useState<TheoryFile[]>([]);
+  const [theoryFiles, setTheoryFiles] = useState<File[]>([]);
+  const [uploadingTheory, setUploadingTheory] = useState(false);
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -109,6 +127,7 @@ export default function CursoContenidoPage() {
         const data = await modulesRes.json();
         setCourseTitle(data.courseTitle);
         setModules(data.modules || []);
+        setTheory(data.theory || []);
       }
     } catch (error) {
       console.error('Error cargando datos:', error);
@@ -139,8 +158,61 @@ export default function CursoContenidoPage() {
     }
   };
 
+  // ───────── Teoría ─────────
+  const handleUploadTheory = async () => {
+    if (theoryFiles.length === 0) return;
+    setUploadingTheory(true);
+    try {
+      const uploaded: { name: string; url: string }[] = [];
+      for (const file of theoryFiles) {
+        const fd = new FormData();
+        fd.append('file', file);
+        const up = await fetch('/api/upload', { method: 'POST', body: fd });
+        if (!up.ok) throw new Error(`Error al subir: ${file.name}`);
+        const data = await up.json();
+        uploaded.push({ name: data.fileName || file.name, url: data.url });
+      }
+
+      const res = await fetch(`/api/courses/${courseId}/theory`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ files: uploaded }),
+      });
+      if (!res.ok) throw new Error('No se pudo guardar la teoría');
+
+      const data = await res.json();
+      setTheory(data.theory || []);
+      setTheoryFiles([]);
+      Swal.fire({ ...swalBase, icon: 'success', title: 'Teoría subida', timer: 1500, showConfirmButton: false });
+    } catch (error: any) {
+      Swal.fire({ ...swalBase, icon: 'error', title: 'Error', text: error.message, confirmButtonColor: '#ef4444' });
+    } finally {
+      setUploadingTheory(false);
+    }
+  };
+
+  const handleDeleteTheory = async (fileId: string) => {
+    const result = await Swal.fire({
+      ...swalBase,
+      title: '¿Eliminar este PDF?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+    });
+    if (!result.isConfirmed) return;
+    try {
+      const res = await fetch(`/api/courses/${courseId}/theory?fileId=${fileId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('No se pudo eliminar');
+      setTheory((await res.json()).theory || []);
+    } catch (error: any) {
+      Swal.fire({ ...swalBase, icon: 'error', title: 'Error', text: error.message, confirmButtonColor: '#ef4444' });
+    }
+  };
+
+  // ───────── Módulos ─────────
   const handleUnlockModule = async (moduleId: string, studentId: string, studentName: string) => {
     const result = await Swal.fire({
+      ...swalBase,
       title: `¿Desbloquear para ${studentName}?`,
       text: "El alumno podrá ver este módulo inmediatamente.",
       icon: 'question',
@@ -148,8 +220,6 @@ export default function CursoContenidoPage() {
       confirmButtonText: 'Sí, desbloquear',
       cancelButtonText: 'Cancelar',
       confirmButtonColor: '#06b6d4',
-      background: '#0f172a',
-      color: '#f1f5f9'
     });
 
     if (result.isConfirmed) {
@@ -157,20 +227,18 @@ export default function CursoContenidoPage() {
         const res = await fetch(`/api/courses/${courseId}/modules/${moduleId}/unlock`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          // ✅ NORMALIZACIÓN: Enviamos el ID limpio, sin espacios
           body: JSON.stringify({ studentId: String(studentId).trim() })
         });
 
         if (res.ok) {
           await fetchData();
           Swal.fire({
+            ...swalBase,
             icon: 'success',
             title: '¡Listo!',
             text: `Módulo desbloqueado para ${studentName}.`,
             timer: 1500,
             showConfirmButton: false,
-            background: '#0f172a',
-            color: '#f1f5f9'
           });
         } else {
           const errData = await res.json();
@@ -178,13 +246,7 @@ export default function CursoContenidoPage() {
         }
       } catch (error: any) {
         console.error('Error:', error);
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: error.message,
-          background: '#0f172a',
-          color: '#f1f5f9'
-        });
+        Swal.fire({ ...swalBase, icon: 'error', title: 'Error', text: error.message });
       }
     }
   };
@@ -198,18 +260,30 @@ export default function CursoContenidoPage() {
       });
       if (res.ok) {
         Swal.fire({
+          ...swalBase,
           icon: 'success',
           title: statusGrade === 'aprobado' ? '¡Aprobado!' : 'Rechazado',
           text: 'Se ha notificado al alumno.',
-          background: '#0f172a', color: '#f1f5f9', confirmButtonColor: '#8b5cf6'
+          confirmButtonColor: '#8b5cf6'
         });
         fetchSubmissions(moduleId, true);
       } else {
         throw new Error('Error al guardar');
       }
     } catch (error: any) {
-      Swal.fire({ icon: 'error', title: 'Error', text: error.message, background: '#0f172a', color: '#f1f5f9', confirmButtonColor: '#ef4444' });
+      Swal.fire({ ...swalBase, icon: 'error', title: 'Error', text: error.message, confirmButtonColor: '#ef4444' });
     }
+  };
+
+  const resetForm = () => {
+    setFormData({ ...emptyForm, links: [''] });
+    setExistingPdfs([]);
+    setExistingPdfNames([]);
+    setPdfFiles([]);
+    setEditingModuleId(null);
+    setAssignmentType('todos');
+    setSelectedStudentIds([]);
+    setCustomGroupName('');
   };
 
   const handleEdit = (module: Module) => {
@@ -226,36 +300,33 @@ export default function CursoContenidoPage() {
     setAssignmentType(module.assignmentType || 'todos');
     setSelectedStudentIds(module.assignedStudentIds?.map(String) || []);
     setCustomGroupName(module.customGroupName || '');
-    setEditingModuleId(module._id || null);
+    // Si el módulo no tiene _id se identifica por su número de orden
+    setEditingModuleId(module._id || String(module.order));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDelete = async (moduleId: string) => {
     const result = await Swal.fire({
+      ...swalBase,
       title: '¿Estás seguro?',
       text: "Se eliminarán también las entregas.",
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#ef4444',
-      background: '#0f172a',
-      color: '#f1f5f9'
     });
     if (result.isConfirmed) {
       try {
         const res = await fetch(`/api/courses/${courseId}/modules/${moduleId}`, { method: 'DELETE' });
         if (res.ok) {
-          if (editingModuleId === moduleId) {
-            setFormData({ title: '', description: '', content: '', type: 'texto', links: [''] });
-            setExistingPdfs([]);
-            setExistingPdfNames([]);
-            setPdfFiles([]);
-            setEditingModuleId(null);
-          }
+          resetForm();
+          setSubmissions({});
           fetchData();
-          Swal.fire({ icon: 'success', title: 'Eliminado', background: '#0f172a', color: '#f1f5f9', confirmButtonColor: '#8b5cf6' });
+          Swal.fire({ ...swalBase, icon: 'success', title: 'Eliminado', confirmButtonColor: '#8b5cf6' });
+        } else {
+          throw new Error('No se pudo eliminar');
         }
-      } catch (error) {
-        Swal.fire({ icon: 'error', title: 'Error', background: '#0f172a', color: '#f1f5f9' });
+      } catch (error: any) {
+        Swal.fire({ ...swalBase, icon: 'error', title: 'Error', text: error.message });
       }
     }
   };
@@ -271,8 +342,8 @@ export default function CursoContenidoPage() {
         finalAssignmentType = 'todos';
       }
 
-      let finalPdfs = [...existingPdfs];
-      let finalPdfNames = [...existingPdfNames];
+      const finalPdfs = [...existingPdfs];
+      const finalPdfNames = [...existingPdfNames];
 
       if (formData.type === 'pdf' && pdfFiles.length > 0) {
         for (const file of pdfFiles) {
@@ -294,8 +365,8 @@ export default function CursoContenidoPage() {
         links: (formData.type === 'enlace' || formData.type === 'video')
           ? formData.links.filter(l => l.trim() !== '')
           : [],
-        pdfs: finalPdfs,
-        pdfNames: finalPdfNames,
+        pdfs: formData.type === 'pdf' ? finalPdfs : [],
+        pdfNames: formData.type === 'pdf' ? finalPdfNames : [],
         assignmentType: finalAssignmentType,
         assignedStudentIds: (finalAssignmentType === 'especificos' || finalAssignmentType === 'grupo')
           ? selectedStudentIds
@@ -315,35 +386,14 @@ export default function CursoContenidoPage() {
       });
 
       if (res.ok) {
-        setFormData({ title: '', description: '', content: '', type: 'texto', links: [''] });
-        setExistingPdfs([]);
-        setExistingPdfNames([]);
-        setPdfFiles([]);
-        setEditingModuleId(null);
-        setAssignmentType('todos');
-        setSelectedStudentIds([]);
-        setCustomGroupName('');
+        resetForm();
         fetchData();
-
-        Swal.fire({
-          icon: 'success',
-          title: '¡Guardado!',
-          background: '#0f172a',
-          color: '#f1f5f9',
-          confirmButtonColor: '#8b5cf6'
-        });
+        Swal.fire({ ...swalBase, icon: 'success', title: '¡Guardado!', confirmButtonColor: '#8b5cf6' });
       } else {
         throw new Error('Error al guardar');
       }
     } catch (error: any) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: error.message,
-        background: '#0f172a',
-        color: '#f1f5f9',
-        confirmButtonColor: '#ef4444'
-      });
+      Swal.fire({ ...swalBase, icon: 'error', title: 'Error', text: error.message, confirmButtonColor: '#ef4444' });
     } finally {
       setSubmitting(false);
     }
@@ -378,6 +428,80 @@ export default function CursoContenidoPage() {
               Curso: <span className="text-violet-400 font-medium">{courseTitle}</span>
             </p>
           </div>
+        </div>
+
+        {/* 📚 SECCIÓN DE TEORÍA (separada de los módulos) */}
+        <div className={`${theme.bgCard} border ${theme.border} rounded-2xl p-6 mb-8`}>
+          <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
+            <FaFilePdf className="text-rose-500" /> Teoría del curso
+          </h3>
+          <p className="text-xs text-slate-400 mb-4">Material teórico en PDF, independiente de los módulos.</p>
+
+          {isProfessor && (
+            <div className="mb-4 space-y-3">
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                multiple
+                onChange={(e) => {
+                  const selected = Array.from(e.target.files || []);
+                  setTheoryFiles(prev => [...prev, ...selected]);
+                  e.target.value = '';
+                }}
+                className="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-violet-600 file:text-white hover:file:bg-violet-500"
+              />
+              {theoryFiles.length > 0 && (
+                <div className="space-y-2">
+                  {theoryFiles.map((file, idx) => (
+                    <div key={idx} className="flex items-center justify-between bg-slate-800/50 border border-slate-700 p-2 rounded-lg text-sm">
+                      <span className="text-slate-300 truncate flex items-center gap-2">
+                        <FaFileAlt className="text-violet-400" /> {file.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTheoryFiles(prev => prev.filter((_, i) => i !== idx))}
+                        className="text-rose-400 hover:text-rose-300 p-1"
+                      >
+                        <FaTrash className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    onClick={handleUploadTheory}
+                    disabled={uploadingTheory}
+                    className="px-4 py-2 rounded-lg text-sm font-medium bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white disabled:opacity-50 flex items-center gap-2"
+                  >
+                    {uploadingTheory ? <FaSpinner className="animate-spin" /> : <FaPlus />}
+                    {uploadingTheory ? 'Subiendo...' : `Subir ${theoryFiles.length} archivo(s)`}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {theory.length === 0 ? (
+            <p className="text-sm text-slate-500 italic">Aún no hay teoría cargada.</p>
+          ) : (
+            <div className="space-y-2">
+              {theory.map((t) => (
+                <div key={t._id} className="flex items-center gap-2">
+                  <a
+                    href={`/api/download?url=${encodeURIComponent(t.url)}&filename=${encodeURIComponent(t.name)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border bg-rose-500/10 border-rose-500/20 text-rose-400 hover:bg-rose-500/20 text-sm font-semibold"
+                  >
+                    <FaFilePdf className="w-4 h-4" /> {t.name}
+                  </a>
+                  {isProfessor && (
+                    <button onClick={() => handleDeleteTheory(t._id)} className="p-2 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10">
+                      <FaTrash />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -507,9 +631,8 @@ export default function CursoContenidoPage() {
                         multiple
                         onChange={(e) => {
                           if (e.target.files && e.target.files.length > 0) {
-                            const newFiles: File[] = [];
-                            for (let i = 0; i < e.target.files.length; i++) newFiles.push(e.target.files[i]);
-                            setPdfFiles(prev => [...prev, ...newFiles]);
+                            setPdfFiles(prev => [...prev, ...Array.from(e.target.files as FileList)]);
+                            e.target.value = '';
                           }
                         }}
                         className="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-violet-600 file:text-white hover:file:bg-violet-500"
@@ -586,13 +709,7 @@ export default function CursoContenidoPage() {
                     {editingModuleId && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setFormData({ title: '', description: '', content: '', type: 'texto', links: [''] });
-                          setExistingPdfs([]);
-                          setExistingPdfNames([]);
-                          setPdfFiles([]);
-                          setEditingModuleId(null);
-                        }}
+                        onClick={resetForm}
                         className="px-4 py-2.5 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700"
                       >
                         Cancelar
@@ -618,7 +735,7 @@ export default function CursoContenidoPage() {
                 return (
                   <div key={moduleId} className={`${theme.bgCard} border ${theme.border} rounded-xl p-5 hover:border-violet-500/30 transition-colors group`}>
                     <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-4 flex-1">
+                      <div className="flex items-start gap-4 flex-1 min-w-0">
                         <div className="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center text-xl flex-shrink-0 border border-slate-700">
                           {module.type === 'video' ? <FaYoutube className="text-red-500" /> :
                             module.type === 'enlace' ? <FaLink className="text-blue-400" /> :
@@ -673,8 +790,8 @@ export default function CursoContenidoPage() {
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all text-sm font-semibold w-full sm:w-auto ${module.type === 'video'
-                                            ? 'bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20'
-                                            : 'bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20'
+                                          ? 'bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20'
+                                          : 'bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20'
                                           }`}
                                       >
                                         {module.type === 'video' ? <FaYoutube className="w-4 h-4" /> : <FaExternalLinkAlt className="w-4 h-4" />}
@@ -690,8 +807,8 @@ export default function CursoContenidoPage() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all text-sm font-semibold w-full sm:w-auto ${module.type === 'video'
-                                        ? 'bg-red-500/10 border-red-500/20 text-red-400'
-                                        : 'bg-blue-500/10 border-blue-500/20 text-blue-400'
+                                      ? 'bg-red-500/10 border-red-500/20 text-red-400'
+                                      : 'bg-blue-500/10 border-blue-500/20 text-blue-400'
                                       }`}
                                   >
                                     {module.type === 'video' ? <FaYoutube className="w-4 h-4" /> : <FaExternalLinkAlt className="w-4 h-4" />}
@@ -702,7 +819,7 @@ export default function CursoContenidoPage() {
                             )}
                           </div>
 
-                          {/* ✅ SECCIÓN DIRECTA DE DESBLOQUEO MANUAL (SOLO PROFESOR) */}
+                          {/* SECCIÓN DE DESBLOQUEO MANUAL Y ENTREGAS (SOLO PROFESOR) */}
                           {isProfessor && (
                             <div className="mt-6 pt-4 border-t border-slate-700/50">
                               <h4 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
@@ -725,8 +842,8 @@ export default function CursoContenidoPage() {
                                           onClick={() => handleUnlockModule(moduleId, sId, getStudentName(student))}
                                           disabled={isUnlocked}
                                           className={`text-xs px-3 py-1.5 rounded transition-colors flex items-center gap-1.5 font-medium ${isUnlocked
-                                              ? 'bg-emerald-600/20 text-emerald-400 cursor-default'
-                                              : 'bg-cyan-600/20 text-cyan-400 hover:bg-cyan-600/30'
+                                            ? 'bg-emerald-600/20 text-emerald-400 cursor-default'
+                                            : 'bg-cyan-600/20 text-cyan-400 hover:bg-cyan-600/30'
                                             }`}
                                         >
                                           {isUnlocked ? (
@@ -754,7 +871,7 @@ export default function CursoContenidoPage() {
                                   {moduleSubmissions.map((sub) => (
                                     <div key={sub._id} className="p-4 rounded-lg bg-slate-950/80 border border-slate-700">
                                       <div className="flex justify-between items-start mb-2">
-                                        <div>
+                                        <div className="min-w-0">
                                           <p className="text-sm font-semibold text-white">{sub.studentName}</p>
                                           <p className="text-[10px] text-slate-500 mt-1">
                                             Entregado: {new Date(sub.submittedAt).toLocaleDateString()}
@@ -765,21 +882,22 @@ export default function CursoContenidoPage() {
                                             </a>
                                           )}
 
-                                          {/* ✅ AGREGADO: Mostrar el archivo PDF subido por el alumno */}
-                                          {sub.deliveryFile && sub.deliveryFileName && (
+                                          {/* Todos los archivos entregados por el alumno */}
+                                          {getSubmissionFiles(sub).map((f, i) => (
                                             <a
-                                              href={`/api/download?url=${encodeURIComponent(sub.deliveryFile)}&filename=${encodeURIComponent(sub.deliveryFileName)}`}
+                                              key={i}
+                                              href={`/api/download?url=${encodeURIComponent(f.url)}&filename=${encodeURIComponent(f.name)}`}
                                               target="_blank"
                                               rel="noopener noreferrer"
                                               className="text-xs text-rose-400 hover:underline flex items-center gap-1 mt-1"
                                             >
-                                              <FaFilePdf className="w-3 h-3" /> Ver archivo: {sub.deliveryFileName}
+                                              <FaFilePdf className="w-3 h-3" /> Ver archivo: {f.name}
                                             </a>
-                                          )}
+                                          ))}
                                         </div>
                                         <span className={`text-[10px] px-2 py-1 rounded font-bold ${sub.status === 'aprobado' ? 'bg-emerald-500/20 text-emerald-400' :
-                                            sub.status === 'rechazado' ? 'bg-rose-500/20 text-rose-400' :
-                                              'bg-amber-500/20 text-amber-400'
+                                          sub.status === 'rechazado' ? 'bg-rose-500/20 text-rose-400' :
+                                            'bg-amber-500/20 text-amber-400'
                                           }`}>
                                           {sub.status.toUpperCase()}
                                         </span>
@@ -789,9 +907,9 @@ export default function CursoContenidoPage() {
                                           e.preventDefault();
                                           const form = e.currentTarget;
                                           const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-                                          const status = submitter?.value === 'aprobado' ? 'aprobado' : 'rechazado';
+                                          const gradeStatus = submitter?.value === 'aprobado' ? 'aprobado' : 'rechazado';
                                           const feedback = (form.querySelector('textarea') as HTMLTextAreaElement)?.value || '';
-                                          handleGradeSubmission(moduleId, sub._id, status, feedback);
+                                          handleGradeSubmission(moduleId, sub._id, gradeStatus, feedback);
                                         }}
                                         className="space-y-2 mt-3"
                                       >

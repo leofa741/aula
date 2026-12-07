@@ -1,11 +1,11 @@
 "use client";
 import { useRef } from "react";
 
-import { downloadPng, downloadText, parseJson, toJson, toSvg } from "@/app/components/er-editor/lib/export";
+import { downloadPng, downloadText, parseJson, toJson, toSvg } from "@/app/components/er-editor-sin-persistencia/lib/export";
 
 import { askConfirm, showError } from "../lib/dialogs";
-import { ERDiagramApi } from "@/app/components/er-editor/hooks/useERDiagram";
-import { toIdentifier } from "@/app/components/er-editor/lib/relational";
+import { ERDiagramApi } from "@/app/components/er-editor-sin-persistencia/hooks/useERDiagram";
+import { toIdentifier } from "@/app/components/er-editor-sin-persistencia/lib/relational";
 
 interface Props { api: ERDiagramApi; grid: boolean; onToggleGrid: () => void; onFit: () => void }
 

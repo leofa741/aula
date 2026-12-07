@@ -1,11 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import type { Connection, EdgeChange, NodeChange, OnEdgesChange, OnNodesChange } from "@xyflow/react";
-import { applyEdgeChanges, applyNodeChanges } from "../lib/changes";
+import type { Connection, OnEdgesChange, OnNodesChange } from "@xyflow/react";
 import type { ERDiagram, ERLink, ERLinkData, ERNode, ERNodeData, ERNodeType } from "../types";
 import { createLink, createNode, uid, withSize } from "../lib/model";
 import { parseJson, toJson } from "../lib/export";
-
 
 type Updater = (d: ERDiagram) => ERDiagram;
 interface State { past: ERDiagram[]; present: ERDiagram; future: ERDiagram[]; key?: string }

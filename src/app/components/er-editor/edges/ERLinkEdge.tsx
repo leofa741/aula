@@ -1,6 +1,5 @@
 "use client";
-import { BaseEdge, EdgeLabelRenderer, EdgeProps, useEdges, useInternalNode } from "@xyflow/react";
-import { applyEdgeChanges, applyNodeChanges } from "../lib/changes";
+import { BaseEdge, EdgeLabelRenderer, useEdges, useInternalNode, type EdgeProps } from "@xyflow/react";
 import type { ERLink, ERNodeType } from "../types";
 import { linkGeometry, parallelOffset, type Box } from "../lib/geometry";
 
@@ -18,8 +17,7 @@ function useBox(id: string): Box | null {
 /** Enlace "flotante": se ancla al borde real de cada figura. */
 export function ERLinkEdge({ id, source, target, data, selected }: EdgeProps<ERLink>) {
   const a = useBox(source), b = useBox(target);
-  const edges = useEdges();
-  const offset = parallelOffset(edges, id);
+  const offset = parallelOffset(useEdges(), id);
   if (!a || !b) return null;
   const { path, label } = linkGeometry(a, b, offset);
   const text = [data?.cardinality, data?.role].filter(Boolean).join(" · ");

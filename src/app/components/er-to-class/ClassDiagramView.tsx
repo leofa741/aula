@@ -7,15 +7,16 @@ import {
 import "@xyflow/react/dist/style.css";
 import "../er-editor/er-editor.css";
 import "./er-class.css";
-
+import { askConfirm, showSuccess } from "../er-editor/lib/dialogs";
 import { downloadText } from "../er-editor/lib/export";
+import { toIdentifier } from "../er-editor/lib/relational";
+import { downloadClassPng, downloadClassSvg } from "./exportClasses";
 import { ClassPanel } from "./ClassPanel";
 import { FILES, generateCode, type Language } from "./generators";
 import { makeClass, makeRelation } from "./model";
 import type { ClassDiagram, ClassEdge, ClassNode } from "./types";
 import { UmlClassNode } from "./UmlClassNode";
 import { UmlMarkers, UmlRelationEdge } from "./UmlRelationEdge";
-import { askConfirm, showSuccess } from "./er-editor/lib/dialogs";
 
 const nodeTypes = { umlClass: UmlClassNode };
 const edgeTypes = { umlRelation: UmlRelationEdge };
@@ -85,10 +86,14 @@ export function ClassDiagramView({ diagram, onChange: update, onRegenerate }: Cl
           <option value="">Ocultar</option>
           <option value="typescript">TypeScript</option>
           <option value="java">Java</option>
+          <option value="csharp">C#</option>
           <option value="plantuml">PlantUML</option>
           <option value="mermaid">Mermaid</option>
         </select>
-        <button onClick={() => downloadText(`${diagram.name || "clases"}.clases.json`, JSON.stringify(diagram, null, 2), "application/json")}>JSON</button>
+        <span>Descargar:</span>
+        <button onClick={() => downloadClassPng(diagram, `${toIdentifier(diagram.name)}.clases.png`)}>PNG</button>
+        <button onClick={() => downloadClassSvg(diagram, `${toIdentifier(diagram.name)}.clases.svg`)}>SVG</button>
+        <button onClick={() => downloadText(`${toIdentifier(diagram.name)}.clases.json`, JSON.stringify(diagram, null, 2), "application/json")}>JSON</button>
       </header>
       <div className="er-body">
         <main className="er-center">

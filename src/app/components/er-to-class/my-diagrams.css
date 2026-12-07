@@ -1,0 +1,12 @@
+.md { max-width: 760px; margin: 0 auto; padding: 32px 16px; font: 15px/1.4 "Segoe UI", system-ui, sans-serif; color: #0f172a; }
+.md header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.md h1 { margin: 0; font-size: 24px; }
+.md button { cursor: pointer; font: inherit; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; padding: 8px 14px; }
+.md header button { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
+.md ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.md li { display: flex; gap: 8px; }
+.md .md-open { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.md .md-open:hover { background: #e0f2fe; }
+.md small { color: #64748b; }
+.md-error { color: #b91c1c; }
+.md-empty { color: #64748b; }

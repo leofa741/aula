@@ -30,7 +30,7 @@ function Editor({ initialDiagram, storageKey, onChange, className = "" }: ERDiag
   const [grid, setGrid] = useState(true);
   const issues = useMemo(() => validateDiagram(api.diagram), [api.diagram]);
 
-  const fit = useCallback(() => { flow.fitView({ padding: 0.15, duration: 300 }); }, [flow]);
+  const fit = useCallback(() => { flow.fitView({ padding: "15%", duration: 300 }); }, [flow]);
 
   useEffect(() => { const t = setTimeout(fit, 100); return () => clearTimeout(t); }, [fit]);
 
@@ -90,12 +90,12 @@ function Editor({ initialDiagram, storageKey, onChange, className = "" }: ERDiag
                 onNodeDragStart={api.checkpoint}
                 onSelectionDragStart={api.checkpoint}
                 connectionMode={ConnectionMode.Loose}
+                forceColorMode="light"
                 deleteKeyCode={null}
                 zoomOnDoubleClick={false}
                 snapToGrid={grid}
                 snapGrid={[10, 10]}
                 minZoom={0.1}
-                proOptions={{ hideAttribution: true }}
               >
                 {grid && <Background variant={BackgroundVariant.Dots} gap={20} />}
                 <Controls />

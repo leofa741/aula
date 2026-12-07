@@ -261,7 +261,9 @@ export default function PanelGestionPage() {
     { title: "Casos de Uso", desc: "Modela actores y casos de uso, documenta escenarios.", href: "/casos-de-uso", icon: <FaSitemap className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Diagrama de Clases", desc: "Arma clases y relaciones arrastrando piezas.", href: "/editor-poo", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Diagramas de Secuencia", desc: "Modela la interacción entre objetos en el tiempo.", href: "/sequence-diagram", icon: <FaProjectDiagram className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Entidad-Relación", desc: "Modela entidades, atributos y relaciones.", href: "/diagrama-er", icon: <FaDatabase className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Entidad-Relación sin persistencia", desc: "Modela entidades, atributos y relaciones.", href: "/diagrama-er-sin-persistencia", icon: <FaDatabase className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Entidad-Relación con persistencia", desc: "Modela entidades, atributos y relaciones.", href: "/diagrama-er", icon: <FaDatabase className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
+
     { title: "Diagnóstico", desc: "Descubre qué sabes y por dónde empezar, sin nota.", href: "/aula/diagnostico", icon: <FaClipboardCheck className="w-5 h-5" />, color: "from-violet-600 to-fuchsia-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
   ];
 

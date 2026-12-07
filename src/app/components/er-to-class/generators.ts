@@ -1,6 +1,6 @@
 import type { ClassDiagram, ClassNode, RelationKind } from "./types";
 
-export type Language = "typescript" | "java" | "plantuml" | "mermaid";
+export type Language = "typescript" | "java" | "csharp" | "plantuml" | "mermaid";
 
 interface Member { visibility: string; name: string; type: string; many: boolean; optional: boolean }
 
@@ -86,6 +86,52 @@ function java(d: ClassDiagram) {
   return `import java.math.BigDecimal;\nimport java.time.*;\nimport java.util.*;\n\n${classes.join("\n\n")}\n`;
 }
 
+const CS: Record<string, string> = { Integer: "int", Long: "long", Decimal: "decimal", Double: "double", String: "string", UUID: "Guid", Boolean: "bool", Date: "DateOnly", DateTime: "DateTime", JSON: "string", void: "void" };
+const CS_VIS: Record<string, string> = { "+": "public", "-": "private", "#": "protected", "~": "internal" };
+const upper = (s: string) => s[0].toUpperCase() + s.slice(1);
+const plural = (s: string) => (/s$/i.test(s) ? s : /[aeiou]$/i.test(s) ? `${s}s` : `${s}es`);
+
+/** C# 10+ (.NET 6 o superior): clases POCO con propiedades automáticas y tipos anulables. */
+function csharp(d: ClassDiagram) {
+  const type = (t: string) => CS[t] ?? t;
+  const classes = new Map(d.nodes.map((n) => [n.data.name, n]));
+  const out = d.nodes.map((n) => {
+    const parent = parentOf(d, n);
+    const used = new Set<string>();
+    // una propiedad no puede llamarse igual que su clase (CS0542)
+    const prop = (wanted: string) => {
+      let name = upper(wanted);
+      if (name === n.data.name) name += "Relacionado";
+      for (let i = 2; used.has(name); i++) name = `${upper(wanted)}${i}`;
+      used.add(name);
+      return name;
+    };
+    const lines: string[] = [];
+    for (const a of n.data.attributes.map(parseAttribute)) {
+      if (!a) continue;
+      const base = type(a.type), target = classes.get(a.type);
+      const t = a.many ? `List<${base}>` : a.optional ? `${base}?` : base;
+      const init = a.many ? " = new();"
+        : base === "string" && !a.optional ? " = string.Empty;"
+        : target && !a.optional ? (target.data.stereotype === "valueObject" ? " = new();" : " = null!;") : "";
+      lines.push(`    public ${t} ${prop(a.name)} { get; set; }${init}`);
+    }
+    for (const r of references(d, n)) {
+      const name = prop(r.many ? plural(upper(r.name.replace(/List(\d*)$/, ""))) : upper(r.name));
+      lines.push(r.many ? `    public List<${r.type}> ${name} { get; set; } = new();`
+        : r.optional ? `    public ${r.type}? ${name} { get; set; }`
+        : `    public ${r.type} ${name} { get; set; } = null!;`);
+    }
+    for (const m of n.data.methods.map(parseMethod)) {
+      if (!m) continue;
+      const ps = m.params.map((p) => `${type(p.type)} ${p.name}`).join(", ");
+      lines.push(`\n    ${CS_VIS[m.visibility]} ${type(m.type)} ${upper(m.name)}(${ps})\n    {\n        throw new NotImplementedException();\n    }`);
+    }
+    return `public class ${n.data.name}${parent ? ` : ${parent}` : ""}\n{\n${lines.join("\n")}\n}`;
+  });
+  return `#nullable enable\nusing System;\nusing System.Collections.Generic;\n\nnamespace Modelo;\n\n${out.join("\n\n")}\n`;
+}
+
 const ARROWS: Record<RelationKind, string> = { association: "--", aggregation: "o--", composition: "*--", inheritance: "--|>", dependency: "..>" };
 
 function textDiagram(d: ClassDiagram, mermaid: boolean) {
@@ -104,10 +150,11 @@ function textDiagram(d: ClassDiagram, mermaid: boolean) {
   return mermaid ? `classDiagram\n${[...classes, ...links].join("\n")}\n` : `@startuml\n${[...classes, ...links].join("\n")}\n@enduml\n`;
 }
 
-export const FILES: Record<Language, string> = { typescript: "modelo.ts", java: "Modelo.java", plantuml: "clases.puml", mermaid: "clases.mmd" };
+export const FILES: Record<Language, string> = { typescript: "modelo.ts", java: "Modelo.java", csharp: "Modelo.cs", plantuml: "clases.puml", mermaid: "clases.mmd" };
 
 export function generateCode(d: ClassDiagram, language: Language): string {
   if (language === "typescript") return typescript(d);
   if (language === "java") return java(d);
+  if (language === "csharp") return csharp(d);
   return textDiagram(d, language === "mermaid");
 }

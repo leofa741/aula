@@ -4,6 +4,7 @@ export { sampleDiagram, createNode, createLink } from "./lib/model";
 export { validateDiagram } from "./lib/validation";
 export { toRelational } from "./lib/relational";
 export { generateSql } from "./lib/sql";
+export { sqlToDiagram, parseSql } from "./lib/importSql";
 export { generatePrisma } from "./lib/prisma";
 export { toSvg, toJson, parseJson, toDictionary } from "./lib/export";
 export { nodeTypes } from "./nodes";

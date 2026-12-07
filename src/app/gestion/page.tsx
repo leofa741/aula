@@ -139,7 +139,7 @@ export default function PanelGestionPage() {
   const [unreadSuggestionsCount, setUnreadSuggestionsCount] = useState(0);
   const [showSuggestionsAlert, setShowSuggestionsAlert] = useState(false);
   const [showCoffeeModal, setShowCoffeeModal] = useState(false);
-  
+
   // 🆕 Estado para el modal del laboratorio
   const [showLabModal, setShowLabModal] = useState(false);
 
@@ -255,7 +255,7 @@ export default function PanelGestionPage() {
 
   // 🆕 Herramientas agrupadas en el Laboratorio (con sus respectivos roles)
   const labTools = [
-    { title: "Catálogo de Cursos", desc: "Explora los cursos disponibles e inscríbete.", href: "/aula/cursos-disponibles", icon: <FaBookOpen className="w-5 h-5" />, color: "from-emerald-600 to-teal-600", roles: ["alumno"] },
+
     { title: "IDE y Compilador", desc: "Escribe, compila y ejecuta código en tu navegador.", href: "/aula/ide", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Diagramas de Flujo", desc: "Crea diagramas de flujo y genera código automáticamente.", href: "/editor-flujo", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Casos de Uso", desc: "Modela actores y casos de uso, documenta escenarios.", href: "/casos-de-uso", icon: <FaSitemap className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
@@ -269,18 +269,19 @@ export default function PanelGestionPage() {
     { title: "Gestión de Usuarios", description: "Administra alumnos, profesores y roles del sistema.", icon: <FaUsers className="w-6 h-6" />, href: "/admin", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["admin", "superadmin"] },
     { title: "Cursos y Materias", description: "Crea y administra tus cursos y revisa a tus alumnos.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["admin", "superadmin", "profesor"] },
     { title: "Mis Cursos", description: "Accede a las clases en vivo, materiales y tareas.", icon: <FaUserGraduate className="w-6 h-6" />, href: "/aula/mis-cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+    { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", href: "/aula/cursos-disponibles", icon: <FaBookOpen className="w-5 h-5" />, color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno"] },
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
-    
+
     // 🆕 MÓDULO AGRUPADOR (Reemplaza a las 8 tarjetas individuales)
-    { 
-      title: "🛠️ Laboratorio de Desarrollo", 
-      description: "Accede a todos los editores visuales, compiladores y herramientas de diagnóstico en un solo lugar.", 
-      icon: <FaTools className="w-6 h-6" />, 
-      href: "#", 
-      color: "from-blue-600 to-indigo-600", 
-      available: true, 
+    {
+      title: "🛠️ Laboratorio de Desarrollo",
+      description: "Accede a todos los editores visuales, compiladores y herramientas de diagnóstico en un solo lugar.",
+      icon: <FaTools className="w-6 h-6" />,
+      href: "#",
+      color: "from-blue-600 to-indigo-600",
+      available: true,
       roles: ["alumno", "profesor", "admin", "superadmin"],
-      isLabTrigger: true 
+      isLabTrigger: true
     },
 
     { title: "Resultados del Diagnóstico", description: "Mira cómo llegan tus alumnos y administra el banco de preguntas.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/diagnostico/gestion", color: "from-emerald-600 to-teal-600", available: true, roles: ["profesor", "admin", "superadmin"] },
@@ -413,7 +414,7 @@ export default function PanelGestionPage() {
                 </button>
               );
             }
-            
+
             // Renderizado normal para el resto de los módulos
             return <ModuleCard key={index} {...module} />;
           })}
@@ -427,7 +428,7 @@ export default function PanelGestionPage() {
             <button onClick={() => setShowLabModal(false)} className="absolute top-4 right-4 p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
               <FaTimes className="w-5 h-5" />
             </button>
-            
+
             <div className="text-center mb-6">
               <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto mb-4 border border-blue-500/20">
                 <FaTools className="w-8 h-8 text-blue-400" />

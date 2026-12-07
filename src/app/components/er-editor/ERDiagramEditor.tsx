@@ -96,6 +96,7 @@ function Editor({ initialDiagram, storageKey, onChange, className = "" }: ERDiag
                 snapToGrid={grid}
                 snapGrid={[10, 10]}
                 minZoom={0.1}
+                proOptions={{ hideAttribution: true }}
               >
                 {grid && <Background variant={BackgroundVariant.Dots} gap={20} />}
                 <Controls />

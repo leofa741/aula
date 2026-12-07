@@ -113,6 +113,7 @@ export function ClassDiagramView({ diagram, onChange: update, onRegenerate }: Cl
                 forceColorMode="light"
                 deleteKeyCode={null}
                 fitView
+                proOptions={{ hideAttribution: true }}
                 minZoom={0.1}
               >
                 <Background />

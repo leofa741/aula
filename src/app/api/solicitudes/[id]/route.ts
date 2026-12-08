@@ -32,7 +32,7 @@ const fail = (message: string, status: number) => NextResponse.json({ message },
 // ✅ PATCH - Aprobar o rechazar solicitud (solo admin/profesor/superadmin)
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }  // ← Cambiado a Promise
 ) {
   try {
     await connectDB();
@@ -42,7 +42,8 @@ export async function PATCH(
       return fail('Acceso denegado', 403);
     }
 
-    const { id } = params;
+    const { id } = await params;  // ← Ahora hay que hacer await
+    
     if (!mongoose.isValidObjectId(id)) return fail('ID inválido', 400);
 
     const body = await req.json();

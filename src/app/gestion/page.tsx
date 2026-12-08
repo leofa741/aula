@@ -261,9 +261,18 @@ export default function PanelGestionPage() {
   const labTools = [
     { title: "IDE y Compilador", desc: "Escribe, compila y ejecuta código en tu navegador.", href: "/aula/ide", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Diagramas de Flujo", desc: "Crea diagramas de flujo y genera código automáticamente.", href: "/editor-flujo", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
-    {
-      title: "Casos de Uso",
+     {
+      title: "Casos de Uso sin persistencia",
       desc: "Modela actores y casos de uso, documenta escenarios.",
+      href: "/casos-de-uso-spr",
+      icon: <FaSitemap className="w-5 h-5" />,
+      color: "from-blue-600 to-indigo-600",
+      roles: ["alumno", "profesor", "admin", "superadmin"],    
+      moduloId: "casos-de-uso"
+    },
+    {
+      title: "Genera proyectos ",
+      desc: "Casos de Uso, Diagrama de Clases y Diagrama de Secuencia, y documentacion en la nube Modela actores y casos de uso, documenta escenarios , genera diagrama de clases y diagrama de secuencia, documentación en la nube.y exporta tu proyecto",
       href: "/casos-de-uso",
       icon: <FaSitemap className="w-5 h-5" />,
       color: "from-blue-600 to-indigo-600",
@@ -276,7 +285,7 @@ export default function PanelGestionPage() {
     { title: "Entidad-Relación sin persistencia", desc: "Modela entidades, atributos y relaciones.", href: "/diagrama-er-sin-persistencia", icon: <FaDatabase className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
     {
       title: "Entidad-Relación con persistencia",
-      desc: "Modela entidades, atributos y relaciones con almacenamiento en la nube.",
+      desc: "Modela entidades, atributos y relaciones con almacenamiento en la nube. De ER a Diagrama de clases automaticamente, Genera codigo SQL y documentación. c#, Java, TypeScript.",
       href: "/diagrama-er",
       icon: <FaDatabase className="w-5 h-5" />,
       color: "from-blue-600 to-indigo-600",

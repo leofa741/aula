@@ -3,6 +3,8 @@ import { EXPORT_LABELS, type ExportFormat } from '../export';
 import styles from '../editor.module.css';
 
 interface Props {
+  /** Dentro de un proyecto: sin nombre, nuevo ni importar */
+  embedded?: boolean;
   name: string;
   canUndo: boolean;
   canRedo: boolean;
@@ -20,9 +22,11 @@ export function Toolbar(p: Props) {
   const file = useRef<HTMLInputElement>(null);
   return (
     <header className={styles.toolbar}>
-      <input className={styles.title} aria-label="Nombre del diagrama" value={p.name} onChange={(e) => p.onRename(e.target.value)} />
-      <button type="button" onClick={p.onNew}>Nuevo</button>
-      <button type="button" onClick={() => file.current?.click()}>Importar JSON</button>
+      {p.embedded ? <span className={styles.title} /> : (
+        <input className={styles.title} aria-label="Nombre del diagrama" value={p.name} onChange={(e) => p.onRename(e.target.value)} />
+      )}
+      {!p.embedded && <button type="button" onClick={p.onNew}>Nuevo</button>}
+      {!p.embedded && <button type="button" onClick={() => file.current?.click()}>Importar JSON</button>}
       <input
         ref={file}
         type="file"
@@ -44,7 +48,9 @@ export function Toolbar(p: Props) {
         onChange={(e) => e.target.value && p.onExport(e.target.value as ExportFormat)}
       >
         <option value="">Exportar…</option>
-        {Object.entries(EXPORT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        {Object.entries(EXPORT_LABELS)
+          .filter(([value]) => !p.embedded || ['png', 'svg', 'puml'].includes(value))
+          .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
     </header>
   );

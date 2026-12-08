@@ -16,7 +16,7 @@ export const EXPORT_LABELS: Record<ExportFormat, string> = {
   md: 'Especificación Markdown',
 };
 
-function download(blob: Blob, filename: string) {
+export function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -27,7 +27,7 @@ function download(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function svgToPng(svg: string, width: number, height: number): Promise<Blob> {
+export function svgToPng(svg: string, width: number, height: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     // Límite para no superar el tamaño máximo de canvas del navegador
     const scale = Math.min(2, 8000 / Math.max(width, height));

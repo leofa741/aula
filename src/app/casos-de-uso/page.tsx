@@ -3,14 +3,17 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { UseCaseEditor, sampleDocument } from '../../features/use-case-editor';
+
+import { ProjectList } from '../../features/case-studio/components/projects/ProjectList';
 
 // Altura de tu nav en píxeles (ajustala hasta que quede justo)
 const NAV_H = 180;
 
 export default function CasosDeUsoPage() {
+
   const { status } = useSession();
   const router = useRouter();
+
 
   useEffect(() => {
     // Si el estado es 'unauthenticated', redirigimos al login
@@ -18,7 +21,6 @@ export default function CasosDeUsoPage() {
       router.push('/login'); // ⚠️ Cambia '/login' por la ruta real de tu login
     }
   }, [status, router]);
-
   // 1. Mientras verifica la sesión, mostramos un cargando (evita el "flash" de contenido)
   if (status === 'loading') {
     return (
@@ -36,7 +38,7 @@ export default function CasosDeUsoPage() {
   // 3. Si está autenticado, mostramos el editor
   return (
     <div style={{ paddingTop: NAV_H, "--poo-offset": `${NAV_H}px` } as React.CSSProperties}>
-      <UseCaseEditor initialDocument={sampleDocument()} storageKey="casos-de-uso:demo" />
+      <ProjectList />
     </div>
   );
 }

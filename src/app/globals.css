@@ -233,3 +233,62 @@ body {
 
 
 }
+
+/* ───────────────────────────────────────────────
+   Overrides para React Flow (@xyflow/react)
+   ─────────────────────────────────────────────── */
+
+/* Wrapper del nodo: transparente y sin halo */
+.react-flow__node {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Estado seleccionado: quitá el anillo azul por defecto */
+.react-flow__node.selected {
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Quitá el halo de foco al hacer clic en el nodo */
+.react-flow__node:focus,
+.react-flow__node:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* ───────────────────────────────────────────────
+   Fondo oscuro global (evita flash blanco)
+   ─────────────────────────────────────────────── */
+body {
+  background-color: #0d0d0d !important;
+}
+
+/* ───────────────────────────────────────────────
+   Overrides para React Flow (@xyflow/react)
+   ─────────────────────────────────────────────── */
+.react-flow__node {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.react-flow__node.selected {
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.react-flow__node:focus,
+.react-flow__node:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}

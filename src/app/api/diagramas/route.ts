@@ -11,8 +11,7 @@ interface DecodedToken {
 }
 
 const MAX_BYTES = 2_000_000; // tamaño máximo de un diagrama
-const MAX_PER_USER = 50;
-
+const MAX_PER_USER = 4; // máximo de diagramas por usuario
 connectDB();
 
 /** Usuario de la sesión de next-auth (cookie). Ajusta el import de authOptions si tu ruta es otra. */

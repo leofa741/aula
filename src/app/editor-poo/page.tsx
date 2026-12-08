@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 // Altura de tu nav en píxeles (ajustala hasta que quede justo)
-const NAV_H = 140;
+const NAV_H = 150;
 
 export default async function EditorPooPage() {
   // 1. Obtenemos la sesión en el servidor
@@ -23,7 +23,7 @@ export default async function EditorPooPage() {
 
   // 3. Si está autenticado, renderizamos el editor
   return (
-    <div style={{ paddingTop: NAV_H, "--poo-offset": `${NAV_H}px` } as React.CSSProperties}>
+    <div style={{ paddingTop: NAV_H, "--poo-offset": `${NAV_H}px` } as React.CSSProperties}>     
       <Editor />
     </div>
   );

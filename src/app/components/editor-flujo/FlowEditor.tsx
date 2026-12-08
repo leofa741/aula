@@ -258,6 +258,7 @@ function Editor() {
             <br />• <b>Arrastrá el handle violeta</b> de las líneas para acomodarlas.
           </p>
         </aside>
+        
 
         {/* Lienzo */}
         <div ref={flowRef} className="relative min-h-[50vh] flex-1 bg-slate-950">

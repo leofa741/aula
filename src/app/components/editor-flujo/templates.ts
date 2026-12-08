@@ -26,6 +26,7 @@ const E = (source: string, target: string, sh = 'b', th = 't', label?: string): 
   ...edgeBase,
 });
 
+
 export interface Template { name: string; nodes: Node[]; edges: Edge[] }
 
 export const TEMPLATES: Record<string, Template> = {

@@ -173,6 +173,7 @@ function render(stmts: Stmt[], L: Lang, ind: number): string[] {
   return o;
 }
 
+
 /* ───────────── Generador principal ───────────── */
 
 export function generateCode(nodes: GNode[], edges: GEdge[], lang: Lang) {

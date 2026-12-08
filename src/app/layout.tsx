@@ -55,12 +55,7 @@ export default function RootLayout({
       suppressHydrationWarning={true}
     >
        <head>
-        {/* 👇 AGREGA ESTO: Fuerza el fondo oscuro antes de que cargue Tailwind 👇 */}
-        <style>{`
-          body {
-            background-color:  #040d21 !important ;
-          }
-        `}</style>
+        
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>

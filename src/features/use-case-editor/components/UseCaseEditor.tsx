@@ -12,6 +12,7 @@ import { DEFAULT_SIZES, emptyDocument } from '../model/factory';
 import { validateDocument } from '../model/rules';
 import { exportDocument, fromJson, type ExportFormat } from '../export';
 import { useUseCaseDocument } from '../hooks/useUseCaseDocument';
+import type { UseCaseApi } from '../hooks/useUseCaseActions';
 import { nodeTypes } from './nodes';
 import { edgeTypes } from './edges/UmlEdge';
 import { Toolbar } from './Toolbar';
@@ -31,12 +32,8 @@ export interface UseCaseEditorProps {
   onChange?: (doc: UcDocument) => void;
 }
 
-function Editor({ initialDocument, storageKey, onChange }: UseCaseEditorProps) {
-  const api = useUseCaseDocument({
-    initialDocument: () => initialDocument ?? emptyDocument(),
-    storageKey,
-    onChange,
-  });
+/** Lienzo del editor. Necesita un ReactFlowProvider y un `api` (ver useUseCaseDocument / useUseCaseActions). */
+export function UseCaseCanvas({ api, embedded = false }: { api: UseCaseApi; embedded?: boolean }) {
   const { doc } = api;
   const [relation, setRelation] = useState<RelationKind>('association');
   const [message, setMessage] = useState('');
@@ -110,6 +107,7 @@ function Editor({ initialDocument, storageKey, onChange }: UseCaseEditorProps) {
       className={[styles.editor, !showLeft && styles.noLeft, !showRight && styles.noRight].filter(Boolean).join(' ')}
       onKeyDown={onKeyDown} tabIndex={-1}>
       <Toolbar
+        embedded={embedded}
         name={doc.name}
         canUndo={api.canUndo}
         canRedo={api.canRedo}
@@ -153,7 +151,6 @@ function Editor({ initialDocument, storageKey, onChange }: UseCaseEditorProps) {
           fitViewOptions={FIT_OPTIONS}
           // El editor es de tema claro (en v13 el valor por defecto sigue al sistema)
           forceColorMode="light"
-          proOptions={{ hideAttribution: true }}
         >
           <Background gap={20} />
           <ViewControls
@@ -176,16 +173,21 @@ function Editor({ initialDocument, storageKey, onChange }: UseCaseEditorProps) {
         />
       </aside>
       <footer className={styles.footer}>
-        <ProblemsPanel problems={problems} onSelect={api.select} />
+        {!embedded && <ProblemsPanel problems={problems} onSelect={api.select} />}
       </footer>
     </div>
   );
 }
 
+function StandaloneEditor({ initialDocument, storageKey, onChange }: UseCaseEditorProps) {
+  const api = useUseCaseDocument({ initialDocument: () => initialDocument ?? emptyDocument(), storageKey, onChange });
+  return <UseCaseCanvas api={api} />;
+}
+
 export function UseCaseEditor(props: UseCaseEditorProps) {
   return (
     <ReactFlowProvider>
-      <Editor {...props} />
+      <StandaloneEditor {...props} />
     </ReactFlowProvider>
   );
 }

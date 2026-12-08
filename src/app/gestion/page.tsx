@@ -11,6 +11,10 @@ import {
 } from 'react-icons/fa';
 import CoffeeModal from '../components/coffebutton/CoffeeModal';
 import CoffeeButton from '../components/coffebutton/CoffeeButton';
+import PremiumModuleCard from '../components/premium/PremiumModuleCard';
+import { title } from 'process';
+import MiSuscripcionCard from '../components/premium/MiSuscripcionCard';
+
 
 const theme = {
   bg: 'bg-slate-950',
@@ -140,7 +144,6 @@ export default function PanelGestionPage() {
   const [showSuggestionsAlert, setShowSuggestionsAlert] = useState(false);
   const [showCoffeeModal, setShowCoffeeModal] = useState(false);
 
-  // 🆕 Estado para el modal del laboratorio
   const [showLabModal, setShowLabModal] = useState(false);
 
   useEffect(() => { setMounted(true); }, []);
@@ -253,28 +256,46 @@ export default function PanelGestionPage() {
 
   const suggestionHref = userRole === 'alumno' ? '/aula/sugerencias' : '/admin/sugerencias';
 
-  // 🆕 Herramientas agrupadas en el Laboratorio (con sus respectivos roles)
+  // 🆕 Herramientas agrupadas en el Laboratorio
+  // Los módulos marcados con isPremium requieren pago solo para alumnos
   const labTools = [
-
     { title: "IDE y Compilador", desc: "Escribe, compila y ejecuta código en tu navegador.", href: "/aula/ide", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Diagramas de Flujo", desc: "Crea diagramas de flujo y genera código automáticamente.", href: "/editor-flujo", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Casos de Uso", desc: "Modela actores y casos de uso, documenta escenarios.", href: "/casos-de-uso", icon: <FaSitemap className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
+    {
+      title: "Casos de Uso",
+      desc: "Modela actores y casos de uso, documenta escenarios.",
+      href: "/casos-de-uso",
+      icon: <FaSitemap className="w-5 h-5" />,
+      color: "from-blue-600 to-indigo-600",
+      roles: ["alumno", "profesor", "admin", "superadmin"],
+      isPremium: true,
+      moduloId: "casos-de-uso"
+    },
     { title: "Diagrama de Clases", desc: "Arma clases y relaciones arrastrando piezas.", href: "/editor-poo", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Diagramas de Secuencia", desc: "Modela la interacción entre objetos en el tiempo.", href: "/sequence-diagram", icon: <FaProjectDiagram className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Entidad-Relación sin persistencia", desc: "Modela entidades, atributos y relaciones.", href: "/diagrama-er-sin-persistencia", icon: <FaDatabase className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
-    { title: "Entidad-Relación con persistencia", desc: "Modela entidades, atributos y relaciones.", href: "/diagrama-er", icon: <FaDatabase className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
-
+    {
+      title: "Entidad-Relación con persistencia",
+      desc: "Modela entidades, atributos y relaciones con almacenamiento en la nube.",
+      href: "/diagrama-er",
+      icon: <FaDatabase className="w-5 h-5" />,
+      color: "from-blue-600 to-indigo-600",
+      roles: ["alumno", "profesor", "admin", "superadmin"],
+      isPremium: true,
+      moduloId: "diagrama-er"
+    },
     { title: "Diagnóstico", desc: "Descubre qué sabes y por dónde empezar, sin nota.", href: "/aula/diagnostico", icon: <FaClipboardCheck className="w-5 h-5" />, color: "from-violet-600 to-fuchsia-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
   ];
 
   const allModules = [
     { title: "Gestión de Usuarios", description: "Administra alumnos, profesores y roles del sistema.", icon: <FaUsers className="w-6 h-6" />, href: "/admin", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["admin", "superadmin"] },
+    { title: "Solicitudes de Módulos", description: "Gestiona las solicitudes de módulos.", icon: <FaBookOpen className="w-6 h-6" />, href: "/gestion/solicitudes", color: "from-emerald-600 to-teal-600", available: true, roles: ["profesor", "admin", "superadmin"] },
+    { title: "Suscripciones Activas", description: "Consulta las solicitudes de módulos activas     .", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/gestion/suscripciones", color: "from-cyan-600 to-blue-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     { title: "Cursos y Materias", description: "Crea y administra tus cursos y revisa a tus alumnos.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["admin", "superadmin", "profesor"] },
     { title: "Mis Cursos", description: "Accede a las clases en vivo, materiales y tareas.", icon: <FaUserGraduate className="w-6 h-6" />, href: "/aula/mis-cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", href: "/aula/cursos-disponibles", icon: <FaBookOpen className="w-5 h-5" />, color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno"] },
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
 
-    // 🆕 MÓDULO AGRUPADOR (Reemplaza a las 8 tarjetas individuales)
     {
       title: "🛠️ Laboratorio de Desarrollo",
       description: "Accede a todos los editores visuales, compiladores y herramientas de diagnóstico en un solo lugar.",
@@ -290,7 +311,7 @@ export default function PanelGestionPage() {
     { title: "Foro de Dudas", description: "Comparte dudas, ayuda a compañeros y aprende colaborativamente.", icon: <FaComments className="w-6 h-6" />, href: "/aula/foro", color: "from-cyan-600 to-blue-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Buzón de correo", description: userRole === 'alumno' ? "Envía tus comentarios y sugerencias al equipo docente." : "Revisa y gestiona las sugerencias enviadas por los alumnos.", icon: <FaLightbulb className="w-6 h-6" />, href: suggestionHref, color: "from-amber-500 to-orange-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Enviar Correos", description: "Envía mensajes a alumnos de tus cursos de forma individual o masiva.", icon: <FaEnvelope className="w-6 h-6" />, href: "/admin/enviar-correos", color: "from-rose-600 to-pink-600", available: true, roles: ["profesor", "admin", "superadmin"] },
-    { title: "Tareas y Calificaciones", description: "Revisa entregas de alumnos y gestiona calificaciones.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/tareas", color: "from-amber-500 to-orange-600", available: false, roles: ["alumno", "profesor", "admin", "superadmin"] }
+   
   ];
 
   const visibleModules = allModules.filter(module => module.roles.includes(userRole));
@@ -394,10 +415,14 @@ export default function PanelGestionPage() {
             </div>
           </div>
         )}
+        {userRole === 'alumno' && (
+          <div className="mb-8">
+            <MiSuscripcionCard />
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {visibleModules.map((module, index) => {
-            // 🆕 Renderizado especial para el botón del Laboratorio
             if (module.isLabTrigger) {
               return (
                 <button
@@ -417,7 +442,6 @@ export default function PanelGestionPage() {
               );
             }
 
-            // Renderizado normal para el resto de los módulos
             return <ModuleCard key={index} {...module} />;
           })}
         </div>
@@ -440,21 +464,39 @@ export default function PanelGestionPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* Filtramos las herramientas según el rol del usuario, igual que con los módulos principales */}
-              {labTools.filter(tool => tool.roles.includes(userRole)).map((tool, idx) => (
-                <Link
-                  key={idx}
-                  href={tool.href}
-                  onClick={() => setShowLabModal(false)}
-                  className={`group relative flex flex-col p-5 rounded-xl border backdrop-blur-sm transition-all duration-300 ${theme.bgCard} ${theme.border} hover:border-blue-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-lg`}
-                >
-                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${tool.color} flex items-center justify-center text-white mb-3 shadow group-hover:scale-110 transition-transform`}>
-                    {tool.icon}
-                  </div>
-                  <h3 className="text-base font-bold text-white mb-1">{tool.title}</h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">{tool.desc}</p>
-                </Link>
-              ))}
+              {labTools.filter(tool => tool.roles.includes(userRole)).map((tool, idx) => {
+                // 🆕 Si es premium, usar PremiumModuleCard (staff tiene acceso libre automáticamente)
+                if (tool.isPremium) {
+                  return (
+                    <PremiumModuleCard
+                      key={idx}
+                      title={tool.title}
+                      desc={tool.desc}
+                      icon={tool.icon}
+                      color={tool.color}
+                      moduloId={tool.moduloId}
+                      href={tool.href}
+                      userRole={userRole}
+                    />
+                  );
+                }
+
+                // Renderizado normal para el resto
+                return (
+                  <Link
+                    key={idx}
+                    href={tool.href}
+                    onClick={() => setShowLabModal(false)}
+                    className={`group relative flex flex-col p-5 rounded-xl border backdrop-blur-sm transition-all duration-300 ${theme.bgCard} ${theme.border} hover:border-blue-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-lg`}
+                  >
+                    <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${tool.color} flex items-center justify-center text-white mb-3 shadow group-hover:scale-110 transition-transform`}>
+                      {tool.icon}
+                    </div>
+                    <h3 className="text-base font-bold text-white mb-1">{tool.title}</h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">{tool.desc}</p>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>

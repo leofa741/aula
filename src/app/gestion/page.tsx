@@ -7,14 +7,12 @@ import Link from 'next/link';
 import {
   FaShieldAlt, FaUsers, FaBookOpen, FaClipboardCheck, FaCog, FaArrowRight,
   FaUserGraduate, FaCalendarAlt, FaVideo, FaLightbulb, FaComments, FaEnvelope, FaTimes, FaInbox,
-  FaSitemap, FaProjectDiagram, FaDatabase, FaTools
+  FaSitemap, FaProjectDiagram, FaDatabase, FaTools, FaChartLine // ✅ Agregado FaChartLine
 } from 'react-icons/fa';
 import CoffeeModal from '../components/coffebutton/CoffeeModal';
 import CoffeeButton from '../components/coffebutton/CoffeeButton';
 import PremiumModuleCard from '../components/premium/PremiumModuleCard';
-import { title } from 'process';
 import MiSuscripcionCard from '../components/premium/MiSuscripcionCard';
-
 
 const theme = {
   bg: 'bg-slate-950',
@@ -106,12 +104,19 @@ interface ModuleCardProps {
   color: string;
   available: boolean;
   isLabTrigger?: boolean;
+  isTrackerTrigger?: boolean;
+  onTrack?: (title: string, href: string) => void; // ✅ Agregado para el tracking
 }
 
-function ModuleCard({ title, description, icon, href, color, available }: ModuleCardProps) {
+function ModuleCard({ title, description, icon, href, color, available, onTrack }: ModuleCardProps) {
   return (
     <Link
       href={available ? href : '#'}
+      onClick={(e) => {
+        if (available && onTrack) {
+          onTrack(title, href);
+        }
+      }}
       className={`group relative flex flex-col p-6 rounded-2xl border backdrop-blur-sm transition-all duration-300 ${available
         ? `${theme.bgCard} ${theme.border} hover:border-violet-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-900/20`
         : 'bg-slate-900/40 border-slate-800 opacity-60 cursor-not-allowed'
@@ -146,6 +151,14 @@ export default function PanelGestionPage() {
 
   const [showLabModal, setShowLabModal] = useState(false);
 
+  // 🆕 Estados del Tracker
+  const [showTrackerModal, setShowTrackerModal] = useState(false);
+  const [trackerData, setTrackerData] = useState<any[]>([]);
+  const [isLoadingTracker, setIsLoadingTracker] = useState(false);
+
+    // 🆕 Estado para el filtro de búsqueda por módulo
+  const [filterModule, setFilterModule] = useState('');
+
   useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
@@ -179,8 +192,6 @@ export default function PanelGestionPage() {
     setSeedMessage(null);
 
     try {
-      // ⚠️ IMPORTANTE: Cambia '/api/seed' por la ruta real de tu archivo POST 
-      // (Ejemplo: si está en app/api/diag/seed/route.ts, pon '/api/diag/seed')
       const res = await fetch('/api/diagnostico/seed', { method: 'POST' });
       const data = await res.json();
 
@@ -193,7 +204,6 @@ export default function PanelGestionPage() {
       setSeedMessage("❌ Error de conexión.");
     } finally {
       setIsSeeding(false);
-      // Ocultar el mensaje automáticamente después de 6 segundos
       setTimeout(() => setSeedMessage(null), 6000);
     }
   };
@@ -267,6 +277,45 @@ export default function PanelGestionPage() {
     checkUnreadSuggestions();
   }, [isAuthorized, userRole]);
 
+  // 🆕 Función para registrar la visita a un módulo (Fire and forget)
+  const trackModuleVisit = async (moduleName: string, modulePath: string) => {
+    try {
+      const token = session?.user?.token || localStorage.getItem('token');
+      if (!token) return;
+
+      fetch('/api/module-tracker', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ moduleName, modulePath })
+      });
+    } catch (error) {
+      console.error('Error al registrar visita:', error);
+    }
+  };
+
+  // 🆕 Función para cargar los datos del tracker (Solo staff)
+  const loadTrackerData = async () => {
+    setIsLoadingTracker(true);
+    try {
+      const token = session?.user?.token || localStorage.getItem('token');
+      const res = await fetch('/api/module-tracker', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setTrackerData(data);
+        setShowTrackerModal(true);
+      }
+    } catch (error) {
+      console.error('Error cargando tracker:', error);
+    } finally {
+      setIsLoadingTracker(false);
+    }
+  };
+
   const dismissForumAlert = () => {
     if (latestForumPost) {
       localStorage.setItem('dismissed_forum_post_id', latestForumPost._id);
@@ -286,8 +335,6 @@ export default function PanelGestionPage() {
 
   const suggestionHref = userRole === 'alumno' ? '/aula/sugerencias' : '/admin/sugerencias';
 
-  // 🆕 Herramientas agrupadas en el Laboratorio
-  // Los módulos marcados con isPremium requieren pago solo para alumnos
   const labTools = [
     { title: "IDE y Compilador", desc: "Escribe, compila y ejecuta código en tu navegador.", href: "/aula/ide", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Diagramas de Flujo", desc: "Crea diagramas de flujo y genera código automáticamente.", href: "/editor-flujo", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
@@ -329,12 +376,11 @@ export default function PanelGestionPage() {
   const allModules = [
     { title: "Gestión de Usuarios", description: "Administra alumnos, profesores y roles del sistema.", icon: <FaUsers className="w-6 h-6" />, href: "/admin", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["admin", "superadmin"] },
     { title: "Solicitudes de Módulos", description: "Gestiona las solicitudes de módulos.", icon: <FaBookOpen className="w-6 h-6" />, href: "/gestion/solicitudes", color: "from-emerald-600 to-teal-600", available: true, roles: ["profesor", "admin", "superadmin"] },
-    { title: "Suscripciones Activas", description: "Consulta las solicitudes de módulos activas     .", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/gestion/suscripciones", color: "from-cyan-600 to-blue-600", available: true, roles: ["profesor", "admin", "superadmin"] },
+    { title: "Suscripciones Activas", description: "Consulta las solicitudes de módulos activas.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/gestion/suscripciones", color: "from-cyan-600 to-blue-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     { title: "Cursos y Materias", description: "Crea y administra tus cursos y revisa a tus alumnos.", icon: <FaBookOpen className="w-6 h-6" />, href: "/aula/cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["admin", "superadmin", "profesor"] },
     { title: "Mis Cursos", description: "Accede a las clases en vivo, materiales y tareas.", icon: <FaUserGraduate className="w-6 h-6" />, href: "/aula/mis-cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", href: "/aula/cursos-disponibles", icon: <FaBookOpen className="w-5 h-5" />, color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno"] },
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
-
     {
       title: "🛠️ Laboratorio de Desarrollo",
       description: "Accede a todos los editores visuales, compiladores y herramientas de diagnóstico en un solo lugar.",
@@ -345,12 +391,21 @@ export default function PanelGestionPage() {
       roles: ["alumno", "profesor", "admin", "superadmin"],
       isLabTrigger: true
     },
-
     { title: "Resultados del Diagnóstico", description: "Mira cómo llegan tus alumnos y administra el banco de preguntas.", icon: <FaClipboardCheck className="w-6 h-6" />, href: "/aula/diagnostico/gestion", color: "from-emerald-600 to-teal-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     { title: "Foro de Dudas", description: "Comparte dudas, ayuda a compañeros y aprende colaborativamente.", icon: <FaComments className="w-6 h-6" />, href: "/aula/foro", color: "from-cyan-600 to-blue-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Buzón de correo", description: userRole === 'alumno' ? "Envía tus comentarios y sugerencias al equipo docente." : "Revisa y gestiona las sugerencias enviadas por los alumnos.", icon: <FaLightbulb className="w-6 h-6" />, href: suggestionHref, color: "from-amber-500 to-orange-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Enviar Correos", description: "Envía mensajes a alumnos de tus cursos de forma individual o masiva.", icon: <FaEnvelope className="w-6 h-6" />, href: "/admin/enviar-correos", color: "from-rose-600 to-pink-600", available: true, roles: ["profesor", "admin", "superadmin"] },
-
+    // 🆕 Módulo del Tracker (Solo visible para staff por el filtro de roles)
+    {
+      title: "📊 Registro de Actividad",
+      description: "Visualiza qué módulos están utilizando los alumnos y cuándo accedieron.",
+      icon: <FaChartLine className="w-6 h-6" />,
+      href: "#",
+      color: "from-indigo-600 to-purple-600",
+      available: true,
+      roles: ["admin", "superadmin", "profesor"],
+      isTrackerTrigger: true
+    },
   ];
 
   const visibleModules = allModules.filter(module => module.roles.includes(userRole));
@@ -384,7 +439,6 @@ export default function PanelGestionPage() {
               <CoffeeButton onClick={() => setShowCoffeeModal(true)} />
             )}
 
-            {/* 🆕 BOTÓN DE SEED: Visible solo para admin, superadmin y profesor */}
             {['admin', 'superadmin', 'profesor'].includes(userRole) && (
               <div className="flex flex-col items-end gap-2">
                 <button
@@ -402,7 +456,6 @@ export default function PanelGestionPage() {
                   )}
                 </button>
 
-                {/* Mensaje de éxito o error */}
                 {seedMessage && (
                   <span className="text-xs text-center text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700 shadow-sm animate-in fade-in slide-in-from-top-2">
                     {seedMessage}
@@ -415,7 +468,6 @@ export default function PanelGestionPage() {
               Volver al sitio público
             </Link>
           </div>
-
         </div>
 
         {showSuggestionsAlert && unreadSuggestionsCount > 0 && userRole !== 'alumno' && (
@@ -489,7 +541,7 @@ export default function PanelGestionPage() {
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visibleModules.map((module, index) => {
+          {visibleModules.map((module: any, index) => {
             if (module.isLabTrigger) {
               return (
                 <button
@@ -509,7 +561,29 @@ export default function PanelGestionPage() {
               );
             }
 
-            return <ModuleCard key={index} {...module} />;
+            // 🆕 Renderizado especial para el botón del Tracker
+            if (module.isTrackerTrigger) {
+              return (
+                <button
+                  key={index}
+                  onClick={loadTrackerData}
+                  disabled={isLoadingTracker}
+                  className={`group relative flex flex-col p-6 rounded-2xl border backdrop-blur-sm transition-all duration-300 text-left w-full ${theme.bgCard} ${theme.border} hover:border-indigo-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-900/20`}
+                >
+                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${module.color} flex items-center justify-center text-white mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+                    {isLoadingTracker ? <div className="animate-spin rounded-full h-6 w-6 border-2 border-transparent border-t-white" /> : module.icon}
+                  </div>
+                  <h3 className="text-lg font-bold text-white mb-2 group-hover:text-indigo-300 transition-colors">{module.title}</h3>
+                  <p className="text-sm text-slate-400 leading-relaxed mb-4 flex-grow">{module.description}</p>
+                  <div className="flex items-center gap-2 text-sm font-medium text-indigo-400 group-hover:text-indigo-300 transition-colors">
+                    Ver reporte <FaArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </button>
+              );
+            }
+
+            // ✅ Aquí pasamos la función onTrack correctamente
+            return <ModuleCard key={index} {...module} onTrack={trackModuleVisit} />;
           })}
         </div>
       </div>
@@ -532,7 +606,6 @@ export default function PanelGestionPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {labTools.filter(tool => tool.roles.includes(userRole)).map((tool, idx) => {
-                // 🆕 Si es premium, usar PremiumModuleCard (staff tiene acceso libre automáticamente)
                 if (tool.isPremium) {
                   return (
                     <PremiumModuleCard
@@ -548,12 +621,14 @@ export default function PanelGestionPage() {
                   );
                 }
 
-                // Renderizado normal para el resto
                 return (
                   <Link
                     key={idx}
                     href={tool.href}
-                    onClick={() => setShowLabModal(false)}
+                    onClick={() => {
+                      setShowLabModal(false);
+                      trackModuleVisit(tool.title, tool.href); // ✅ Tracking también dentro del lab
+                    }}
                     className={`group relative flex flex-col p-5 rounded-xl border backdrop-blur-sm transition-all duration-300 ${theme.bgCard} ${theme.border} hover:border-blue-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-lg`}
                   >
                     <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${tool.color} flex items-center justify-center text-white mb-3 shadow group-hover:scale-110 transition-transform`}>
@@ -568,6 +643,136 @@ export default function PanelGestionPage() {
           </div>
         </div>
       )}
+
+
+      {/* 🆕 MODAL DE REGISTRO DE ACTIVIDAD (TRACKER) CON ESTADÍSTICAS Y FILTRO */}
+      {showTrackerModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowTrackerModal(false)}>
+          <div 
+            className={`${theme.bgCard} border ${theme.border} rounded-2xl p-6 w-full max-w-4xl max-h-[85vh] flex flex-col relative animate-in fade-in zoom-in-95 duration-200`} 
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button onClick={() => setShowTrackerModal(false)} className="absolute top-4 right-4 p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors z-20">
+              <FaTimes className="w-5 h-5" />
+            </button>
+
+            {/* Encabezado del Modal */}
+            <div className="text-center mb-6 flex-shrink-0">
+              <div className="w-16 h-16 rounded-full bg-indigo-500/10 flex items-center justify-center mx-auto mb-4 border border-indigo-500/20">
+                <FaChartLine className="w-8 h-8 text-indigo-400" />
+              </div>
+              <h2 className="text-2xl font-bold text-white mb-2">Registro de Actividad</h2>
+              <p className="text-slate-400 text-sm">Análisis de las últimas 100 interacciones en la plataforma</p>
+            </div>
+
+            {/* 🆕 SECCIÓN DE ESTADÍSTICAS RÁPIDAS */}
+            {trackerData.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 flex-shrink-0">
+                <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-4 flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400">
+                    <FaUsers className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-400 uppercase tracking-wide">Total de Visitas</p>
+                    <p className="text-xl font-bold text-white">{trackerData.length}</p>
+                  </div>
+                </div>
+                <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-4 flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400">
+                    <FaChartLine className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-400 uppercase tracking-wide">Módulo Más Visitado</p>
+                    <p className="text-lg font-bold text-white truncate" title={
+                      Object.entries(trackerData.reduce((acc: any, curr: any) => {
+                        acc[curr.moduleName] = (acc[curr.moduleName] || 0) + 1;
+                        return acc;
+                      }, {})).sort((a: any, b: any) => b[1] - a[1])[0]?.[0] || 'N/A'
+                    }>
+                      {Object.entries(trackerData.reduce((acc: any, curr: any) => {
+                        acc[curr.moduleName] = (acc[curr.moduleName] || 0) + 1;
+                        return acc;
+                      }, {})).sort((a: any, b: any) => b[1] - a[1])[0]?.[0] || 'Sin datos'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 🆕 BARRA DE FILTRO */}
+            <div className="mb-4 flex-shrink-0 relative">
+              <input
+                type="text"
+                placeholder="🔍 Filtrar por nombre del módulo (ej: 'Diagrama', 'IDE')..."
+                value={filterModule}
+                onChange={(e) => setFilterModule(e.target.value)}
+                className="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+              />
+            </div>
+
+            {/* Contenedor de la Tabla con Scroll Interno */}
+            <div className="flex-1 overflow-y-auto pr-2 rounded-xl border border-slate-700/50 bg-slate-900/30">
+              <table className="w-full text-left text-sm text-slate-300">
+                <thead className="sticky top-0 bg-slate-800/95 backdrop-blur-md z-10 shadow-sm">
+                  <tr>
+                    <th className="px-6 py-4 font-semibold text-slate-200 uppercase tracking-wider text-xs">Correo del Alumno</th>
+                    <th className="px-6 py-4 font-semibold text-slate-200 uppercase tracking-wider text-xs">Módulo Visitado</th>
+                    <th className="px-6 py-4 font-semibold text-slate-200 uppercase tracking-wider text-xs text-right">Fecha y Hora</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-700/50">
+                  {/* 🆕 Lógica de filtrado en tiempo real */}
+                  {trackerData.filter((visit: any) => 
+                    visit.moduleName.toLowerCase().includes(filterModule.toLowerCase())
+                  ).length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-6 py-12 text-center text-slate-500">
+                        <p className="text-sm">No se encontraron registros que coincidan con "{filterModule}"</p>
+                        <button onClick={() => setFilterModule('')} className="text-indigo-400 hover:text-indigo-300 text-xs mt-2 underline">
+                          Limpiar filtro
+                        </button>
+                      </td>
+                    </tr>
+                  ) : (
+                    trackerData
+                      .filter((visit: any) => visit.moduleName.toLowerCase().includes(filterModule.toLowerCase()))
+                      .map((visit: any, idx: number) => (
+                        <tr key={idx} className="hover:bg-slate-800/60 transition-colors">
+                          <td className="px-6 py-3.5 font-medium text-white truncate max-w-[200px]" title={visit.userEmail}>
+                            {visit.userEmail}
+                          </td>
+                          <td className="px-6 py-3.5">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 whitespace-nowrap">
+                              {visit.moduleName}
+                            </span>
+                          </td>
+                          <td className="px-6 py-3.5 text-slate-400 text-right whitespace-nowrap">
+                            {new Date(visit.visitedAt).toLocaleString('es-AR', {
+                              day: '2-digit', month: '2-digit', year: 'numeric',
+                              hour: '2-digit', minute: '2-digit'
+                            })}
+                          </td>
+                        </tr>
+                      ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pie del Modal */}
+            <div className="mt-4 pt-4 border-t border-slate-700/50 flex justify-between items-center text-xs text-slate-500 flex-shrink-0">
+              <span>
+                Mostrando {trackerData.filter((v: any) => v.moduleName.toLowerCase().includes(filterModule.toLowerCase())).length} de {trackerData.length} registros
+              </span>
+              <button onClick={() => { setFilterModule(''); setShowTrackerModal(false); }} className="text-slate-400 hover:text-white transition-colors">
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+   
+
 
       <CoffeeModal
         isOpen={showCoffeeModal}

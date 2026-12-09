@@ -11,7 +11,7 @@ interface DecodedToken {
 }
 
 const MAX_BYTES = 4_000_000; // tamaño máximo de un proyecto
-const MAX_PER_USER = 20;// máximo de proyectos por usuario
+const MAX_PER_USER = 30;// máximo de proyectos por usuario
 
 /** Usuario de la sesión de next-auth (cookie). Ajusta el import de authOptions si tu ruta es otra. */
 async function getUser(_req: NextRequest): Promise<DecodedToken | null> {

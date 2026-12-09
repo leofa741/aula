@@ -649,7 +649,7 @@ export default function PanelGestionPage() {
       {showTrackerModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowTrackerModal(false)}>
           <div 
-            className={`${theme.bgCard} border ${theme.border} rounded-2xl p-6 w-full max-w-4xl max-h-[85vh] flex flex-col relative animate-in fade-in zoom-in-95 duration-200`} 
+            className={`${theme.bgCard} border ${theme.border} rounded-2xl p-6 w-full max-w-4xl max-h-[99vh] flex flex-col relative animate-in fade-in zoom-in-95 duration-200`} 
             onClick={(e) => e.stopPropagation()}
           >
             <button onClick={() => setShowTrackerModal(false)} className="absolute top-4 right-4 p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors z-20">
@@ -658,11 +658,9 @@ export default function PanelGestionPage() {
 
             {/* Encabezado del Modal */}
             <div className="text-center mb-6 flex-shrink-0">
-              <div className="w-16 h-16 rounded-full bg-indigo-500/10 flex items-center justify-center mx-auto mb-4 border border-indigo-500/20">
-                <FaChartLine className="w-8 h-8 text-indigo-400" />
-              </div>
+           
               <h2 className="text-2xl font-bold text-white mb-2">Registro de Actividad</h2>
-              <p className="text-slate-400 text-sm">Análisis de las últimas 100 interacciones en la plataforma</p>
+
             </div>
 
             {/* 🆕 SECCIÓN DE ESTADÍSTICAS RÁPIDAS */}
@@ -710,8 +708,8 @@ export default function PanelGestionPage() {
               />
             </div>
 
-            {/* Contenedor de la Tabla con Scroll Interno */}
-            <div className="flex-1 overflow-y-auto pr-2 rounded-xl border border-slate-700/50 bg-slate-900/30">
+                 {/* Contenedor de la Tabla con Altura Máxima Controlada */}
+            <div className="overflow-y-auto pr-2 rounded-xl border border-slate-700/50 bg-slate-900/30 max-h-[70vh]">
               <table className="w-full text-left text-sm text-slate-300">
                 <thead className="sticky top-0 bg-slate-800/95 backdrop-blur-md z-10 shadow-sm">
                   <tr>

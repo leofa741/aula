@@ -168,6 +168,36 @@ export default function PanelGestionPage() {
 
   const userRole = session?.user?.role || 'alumno';
 
+  // 🆕 LÓGICA PARA EL SEED (Solo visible y ejecutable por staff)
+  const [isSeeding, setIsSeeding] = useState(false);
+  const [seedMessage, setSeedMessage] = useState<string | null>(null);
+
+  const handleRunSeed = async () => {
+    if (!confirm("¿Ejecutar carga de preguntas? Solo se agregarán las nuevas, no se borrarán las existentes.")) return;
+
+    setIsSeeding(true);
+    setSeedMessage(null);
+
+    try {
+      // ⚠️ IMPORTANTE: Cambia '/api/seed' por la ruta real de tu archivo POST 
+      // (Ejemplo: si está en app/api/diag/seed/route.ts, pon '/api/diag/seed')
+      const res = await fetch('/api/diagnostico/seed', { method: 'POST' });
+      const data = await res.json();
+
+      if (res.ok) {
+        setSeedMessage(`✅ Éxito: ${data.inserted} nuevas, ${data.skipped} omitidas.`);
+      } else {
+        setSeedMessage(`❌ Error: ${data.error || 'Fallo en el servidor'}`);
+      }
+    } catch (error) {
+      setSeedMessage("❌ Error de conexión.");
+    } finally {
+      setIsSeeding(false);
+      // Ocultar el mensaje automáticamente después de 6 segundos
+      setTimeout(() => setSeedMessage(null), 6000);
+    }
+  };
+
   useEffect(() => {
     const fetchUpcomingEvents = async () => {
       if (userRole === 'alumno') return;
@@ -261,13 +291,13 @@ export default function PanelGestionPage() {
   const labTools = [
     { title: "IDE y Compilador", desc: "Escribe, compila y ejecuta código en tu navegador.", href: "/aula/ide", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Diagramas de Flujo", desc: "Crea diagramas de flujo y genera código automáticamente.", href: "/editor-flujo", icon: <FaBookOpen className="w-5 h-5" />, color: "from-blue-600 to-indigo-600", roles: ["alumno", "profesor", "admin", "superadmin"] },
-     {
+    {
       title: "Casos de Uso sin persistencia",
       desc: "Modela actores y casos de uso, documenta escenarios.",
       href: "/casos-de-uso-spr",
       icon: <FaSitemap className="w-5 h-5" />,
       color: "from-blue-600 to-indigo-600",
-      roles: ["alumno", "profesor", "admin", "superadmin"],    
+      roles: ["alumno", "profesor", "admin", "superadmin"],
       moduloId: "casos-de-uso"
     },
     {
@@ -320,7 +350,7 @@ export default function PanelGestionPage() {
     { title: "Foro de Dudas", description: "Comparte dudas, ayuda a compañeros y aprende colaborativamente.", icon: <FaComments className="w-6 h-6" />, href: "/aula/foro", color: "from-cyan-600 to-blue-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Buzón de correo", description: userRole === 'alumno' ? "Envía tus comentarios y sugerencias al equipo docente." : "Revisa y gestiona las sugerencias enviadas por los alumnos.", icon: <FaLightbulb className="w-6 h-6" />, href: suggestionHref, color: "from-amber-500 to-orange-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Enviar Correos", description: "Envía mensajes a alumnos de tus cursos de forma individual o masiva.", icon: <FaEnvelope className="w-6 h-6" />, href: "/admin/enviar-correos", color: "from-rose-600 to-pink-600", available: true, roles: ["profesor", "admin", "superadmin"] },
-   
+
   ];
 
   const visibleModules = allModules.filter(module => module.roles.includes(userRole));
@@ -354,10 +384,38 @@ export default function PanelGestionPage() {
               <CoffeeButton onClick={() => setShowCoffeeModal(true)} />
             )}
 
+            {/* 🆕 BOTÓN DE SEED: Visible solo para admin, superadmin y profesor */}
+            {['admin', 'superadmin', 'profesor'].includes(userRole) && (
+              <div className="flex flex-col items-end gap-2">
+                <button
+                  onClick={handleRunSeed}
+                  disabled={isSeeding}
+                  className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/50 text-violet-300 hover:text-white transition-all text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isSeeding ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-transparent border-t-violet-400" />
+                      Cargando...
+                    </>
+                  ) : (
+                    <>🌱 Cargar Seed de Preguntas</>
+                  )}
+                </button>
+
+                {/* Mensaje de éxito o error */}
+                {seedMessage && (
+                  <span className="text-xs text-center text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700 shadow-sm animate-in fade-in slide-in-from-top-2">
+                    {seedMessage}
+                  </span>
+                )}
+              </div>
+            )}
+
             <Link href="/" className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 border border-slate-700/50 text-slate-300 hover:text-white transition-all text-sm">
               Volver al sitio público
             </Link>
           </div>
+
         </div>
 
         {showSuggestionsAlert && unreadSuggestionsCount > 0 && userRole !== 'alumno' && (

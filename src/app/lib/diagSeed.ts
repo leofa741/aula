@@ -13,6 +13,7 @@ type Seed = {
   explanation: string;
 };
 
+
 export const SEED: Seed[] = [
   /* ───────── POO ───────── */
   {
@@ -706,6 +707,514 @@ imprimir(c.frente());`,
     correct: 0,
     explanation: 'Los microservicios permiten escalar y desplegar por separado, pero a cambio hay que coordinar muchos servicios que se hablan por red.',
   },
+
+  /* ───────── POO: AMPLIACIÓN (41 preguntas nuevas) ───────── */
+
+  {
+    subject: 'poo', topic: 'Conceptos básicos', level: 1, type: 'choice',
+    prompt: '¿Qué es la Programación Orientada a Objetos (POO)?',
+    options: [
+      'Un paradigma que organiza el software en objetos que combinan datos y comportamiento',
+      'Un lenguaje de programación específico',
+      'Una técnica para escribir código sin funciones',
+      'Un método para optimizar bases de datos relacionales',
+    ],
+    correct: 0,
+    explanation: 'La POO es un paradigma de diseño donde el software se modela a base de objetos que interactúan entre sí.',
+  },
+  {
+    subject: 'poo', topic: 'Conceptos básicos', level: 1, type: 'choice',
+    prompt: '¿Cuáles son los cuatro pilares fundamentales de la POO?',
+    options: [
+      'Encapsulamiento, Abstracción, Herencia y Polimorfismo',
+      'Variables, Bucles, Condicionales y Funciones',
+      'HTML, CSS, JavaScript y SQL',
+      'Compilación, Interpretación, Ejecución y Depuración',
+    ],
+    correct: 0,
+    explanation: 'Estos cuatro conceptos son la base teórica y práctica sobre la que se construye cualquier sistema orientado a objetos.',
+  },
+  {
+    subject: 'poo', topic: 'Clases y objetos', level: 1, type: 'choice',
+    prompt: '¿Qué es un objeto en el contexto de la POO?',
+    options: [
+      'El plano o molde de un programa',
+      'Una instancia concreta de una clase con estado y comportamiento',
+      'Una función que no devuelve valores',
+      'Un archivo de configuración del sistema',
+    ],
+    correct: 1,
+    explanation: 'El objeto es la entidad viva en memoria, creada a partir del molde (la clase), con valores reales en sus atributos.',
+  },
+  {
+    subject: 'poo', topic: 'Clases y objetos', level: 1, type: 'choice',
+    prompt: '¿Qué es una clase?',
+    options: [
+      'Un molde o plantilla que define los atributos y métodos de los objetos',
+      'Un objeto ya creado y almacenado en la memoria RAM',
+      'Una variable global accesible desde todo el programa',
+      'Un tipo de dato primitivo como int o char',
+    ],
+    correct: 0,
+    explanation: 'La clase es la definición abstracta; el objeto es la materialización de esa definición.',
+  },
+  {
+    subject: 'poo', topic: 'Encapsulamiento', level: 1, type: 'choice',
+    prompt: '¿Qué es el encapsulamiento?',
+    options: [
+      'Heredar características de otra clase',
+      'Crear múltiples métodos con el mismo nombre',
+      'Ocultar los detalles internos de un objeto y exponer solo lo necesario',
+      'Dividir el código en archivos separados por carpeta',
+    ],
+    correct: 2,
+    explanation: 'El encapsulamiento protege el estado del objeto obligando a interactuar con él solo a través de métodos públicos controlados.',
+  },
+  {
+    subject: 'poo', topic: 'Abstracción', level: 1, type: 'choice',
+    prompt: '¿Qué es la abstracción en POO?',
+    options: [
+      'Representar las características esenciales de un objeto, ignorando los detalles irrelevantes',
+      'Ocultar métodos privados de otras clases',
+      'Crear copias exactas de un objeto en memoria',
+      'Ejecutar código en segundo plano sin bloquear la interfaz',
+    ],
+    correct: 0,
+    explanation: 'La abstracción nos permite enfocarnos en QUÉ hace un objeto, no en CÓMO lo hace internamente.',
+  },
+  {
+    subject: 'poo', topic: 'Herencia', level: 1, type: 'choice',
+    prompt: '¿Qué es la herencia?',
+    options: [
+      'La capacidad de un objeto de tomar muchas formas',
+      'Un mecanismo donde una clase adquiere los atributos y métodos de otra',
+      'La unión de dos objetos en una sola instancia',
+      'La eliminación de una clase base del sistema',
+    ],
+    correct: 1,
+    explanation: 'La herencia permite reutilizar código y establecer jerarquías "es un" (ej. un Perro es un Animal).',
+  },
+  {
+    subject: 'poo', topic: 'Polimorfismo', level: 2, type: 'choice',
+    prompt: '¿Qué es el polimorfismo?',
+    options: [
+      'La capacidad de diferentes objetos de responder al mismo mensaje de distintas maneras',
+      'La creación de múltiples constructores en una sola clase',
+      'La división de una clase en dos subclases',
+      'La imposibilidad de modificar una clase una vez compilada',
+    ],
+    correct: 0,
+    explanation: 'El polimorfismo permite tratar objetos de distintas clases derivadas como si fueran de la clase base, ejecutando su propia versión del método.',
+  },
+  {
+    subject: 'poo', topic: 'Clases y objetos', level: 1, type: 'choice',
+    prompt: '¿Qué es un método en POO?',
+    options: [
+      'Una variable de instancia',
+      'Un tipo de dato primitivo',
+      'Un comentario en el código',
+      'Una función definida dentro de una clase que describe el comportamiento de sus objetos',
+    ],
+    correct: 3,
+    explanation: 'Los métodos son las acciones o comportamientos que el objeto puede realizar.',
+  },
+  {
+    subject: 'poo', topic: 'Clases y objetos', level: 1, type: 'choice',
+    prompt: '¿Qué es un atributo en POO?',
+    options: [
+      'Una variable que representa el estado o las características de un objeto',
+      'Una función que modifica el estado interno',
+      'Una clase que hereda de otra',
+      'Un bloque de código que se ejecuta al iniciar el programa',
+    ],
+    correct: 0,
+    explanation: 'Los atributos (o campos) guardan los datos que definen el estado actual del objeto.',
+  },
+  {
+    subject: 'poo', topic: 'Interfaces', level: 2, type: 'choice',
+    prompt: '¿Qué es una interfaz en POO?',
+    options: [
+      'Una clase que no puede ser instanciada',
+      'Un contrato que define un conjunto de métodos que una clase debe implementar',
+      'Un método privado de acceso restringido',
+      'Una variable estática compartida por todas las instancias',
+    ],
+    correct: 1,
+    explanation: 'La interfaz no tiene implementación (o es mínima), solo firma. Obliga a las clases que la usan a cumplir ese contrato.',
+  },
+  {
+    subject: 'poo', topic: 'Relaciones entre clases', level: 2, type: 'choice',
+    prompt: '¿Qué es una relación de asociación?',
+    options: [
+      'Una relación estructural donde un objeto conoce a otro y puede interactuar con él',
+      'Una relación donde un objeto es parte de otro y no puede existir sin él',
+      'Una relación de herencia directa',
+      'Una relación de dependencia temporal de uso',
+    ],
+    correct: 0,
+    explanation: 'Es una relación "conoce a" o "se comunica con", sin implicar necesariamente propiedad o ciclo de vida compartido.',
+  },
+  {
+    subject: 'poo', topic: 'Relaciones entre clases', level: 2, type: 'choice',
+    prompt: '¿Qué es una relación de agregación?',
+    options: [
+      'Una relación "es un" de herencia',
+      'Una relación donde la parte muere obligatoriamente con el todo',
+      'Una relación "tiene un" donde la parte puede existir independientemente del todo',
+      'Una relación de dependencia de uso temporal',
+    ],
+    correct: 2,
+    explanation: 'Ejemplo: un Departamento tiene Profesores. Si el departamento se disuelve, los profesores siguen existiendo.',
+  },
+  {
+    subject: 'poo', topic: 'Relaciones entre clases', level: 2, type: 'choice',
+    prompt: '¿Qué es una relación de composición?',
+    options: [
+      'Una relación "tiene un" fuerte donde la parte no puede existir sin el todo',
+      'Una relación donde los objetos son totalmente independientes',
+      'Una relación de herencia múltiple',
+      'Una relación de implementación de interfaz',
+    ],
+    correct: 0,
+    explanation: 'Ejemplo: un Auto tiene un Motor. Si el auto se destruye, el motor (como parte de ese auto) también deja de existir.',
+  },
+  {
+    subject: 'poo', topic: 'Abstracción', level: 2, type: 'choice',
+    prompt: '¿Qué es una clase abstracta?',
+    options: [
+      'Una clase con todos sus métodos privados',
+      'Una clase que no puede ser instanciada directamente y puede contener métodos abstractos',
+      'Una interfaz con implementaciones completas',
+      'Una clase final (sealed) que no permite herencia',
+    ],
+    correct: 1,
+    explanation: 'Sirve como base para otras clases, proporcionando una implementación parcial que las clases hijas deben completar.',
+  },
+  {
+    subject: 'poo', topic: 'Abstracción', level: 2, type: 'choice',
+    prompt: '¿Qué es un método abstracto?',
+    options: [
+      'Un método declarado sin implementación, que debe ser sobrescrito por las clases hijas',
+      'Un método privado de utilidad interna',
+      'Un método estático que no usa variables de instancia',
+      'Un constructor sin parámetros',
+    ],
+    correct: 0,
+    explanation: 'Define la firma (nombre y parámetros) pero delega la lógica concreta a quien herede la clase.',
+  },
+  {
+    subject: 'poo', topic: 'Constructores', level: 1, type: 'choice',
+    prompt: '¿Qué es un constructor?',
+    options: [
+      'Un método que destruye el objeto',
+      'Una función que devuelve un valor booleano',
+      'Un bloque de código estático',
+      'Un método especial que se ejecuta al crear una instancia para inicializar su estado',
+    ],
+    correct: 3,
+    explanation: 'Se llama automáticamente con `new` y asegura que el objeto comience en un estado válido.',
+  },
+  {
+    subject: 'poo', topic: 'Polimorfismo', level: 2, type: 'choice',
+    prompt: '¿Qué es sobrecarga de métodos (overloading)?',
+    options: [
+      'Tener múltiples métodos con el mismo nombre pero diferentes parámetros en la misma clase',
+      'Redefinir un método de la clase padre en la clase hija',
+      'Llamar a un método recursivamente hasta agotar la memoria',
+      'Sobreescribir un método estático de una interfaz',
+    ],
+    correct: 0,
+    explanation: 'Es polimorfismo en tiempo de compilación. El compilador decide qué método llamar según los argumentos enviados.',
+  },
+  {
+    subject: 'poo', topic: 'Polimorfismo', level: 2, type: 'choice',
+    prompt: '¿Qué es anulación de métodos (overriding)?',
+    options: [
+      'Crear un método con el mismo nombre pero distintos parámetros',
+      'Eliminar un método heredado de la clase padre',
+      'Redefinir en una clase hija un método que ya existe en la clase padre, con la misma firma',
+      'Hacer un método público en la clase hija si era privado en el padre',
+    ],
+    correct: 2,
+    explanation: 'Permite que la clase hija proporcione su propia implementación específica de un comportamiento heredado.',
+  },
+  {
+    subject: 'poo', topic: 'Conceptos básicos', level: 2, type: 'choice',
+    prompt: '¿Qué es el modelado orientado a objetos?',
+    options: [
+      'El proceso de diseñar un sistema representando sus entidades como objetos con sus relaciones',
+      'Escribir código directamente en el editor sin diseño previo',
+      'Crear diagramas de flujo de datos exclusivamente relacionales',
+      'Optimizar consultas SQL para mejorar el rendimiento',
+    ],
+    correct: 0,
+    explanation: 'Es la fase de diseño donde se identifican clases, atributos, métodos y relaciones antes de programar.',
+  },
+  {
+    subject: 'poo', topic: 'Patrones de diseño', level: 3, type: 'choice',
+    prompt: '¿Para qué se usa el patrón Singleton?',
+    options: [
+      'Para crear múltiples instancias de una clase rápidamente',
+      'Para garantizar que una clase tenga una única instancia y proporcionar un punto de acceso global a ella',
+      'Para heredar de múltiples clases simultáneamente',
+      'Para ocultar la implementación de una interfaz compleja',
+    ],
+    correct: 1,
+    explanation: 'Es útil para recursos compartidos como conexiones a base de datos o configuraciones globales.',
+  },
+  {
+    subject: 'poo', topic: 'Herencia', level: 3, type: 'choice',
+    prompt: '¿Cómo se simula la Herencia Múltiple en lenguajes como Java o C#?',
+    options: [
+      'Implementando múltiples interfaces y usando composición',
+      'Usando la palabra clave `extends` con varias clases separadas por comas',
+      'No existe ninguna forma de simularla en absoluto',
+      'Creando variables globales en todas las clases del proyecto',
+    ],
+    correct: 0,
+    explanation: 'Estos lenguajes restringen la herencia de clase a una sola, pero se logra un comportamiento similar combinando contratos (interfaces) y tener-un (composición).',
+  },
+  {
+    subject: 'poo', topic: 'Relaciones entre clases', level: 2, type: 'choice',
+    prompt: '¿Qué permite la Composición?',
+    options: [
+      'Heredar todos los métodos y atributos de una clase padre',
+      'Crear objetos sin necesidad de definir constructores',
+      'Eliminar la necesidad de usar interfaces en el proyecto',
+      'Construir objetos complejos combinando objetos más simples, favoreciendo "tener un" sobre "ser un"',
+    ],
+    correct: 3,
+    explanation: 'La composición es más flexible que la herencia, ya que permite cambiar el comportamiento en tiempo de ejecución.',
+  },
+  {
+    subject: 'poo', topic: 'Relaciones entre clases', level: 3, type: 'choice',
+    prompt: '¿Cuál es la diferencia principal entre Composición y Agregación?',
+    options: [
+      'En la composición la parte no puede existir sin el todo; en la agregación, la parte sí puede existir independientemente',
+      'No hay diferencia, son sinónimos exactos en UML',
+      'La agregación es una relación más fuerte que la composición',
+      'La composición solo se puede usar con interfaces, no con clases',
+    ],
+    correct: 0,
+    explanation: 'La composición implica una dependencia de ciclo de vida fuerte (el todo destruye a la parte), la agregación es una relación más débil.',
+  },
+  {
+    subject: 'poo', topic: 'Abstracción', level: 2, type: 'choice',
+    prompt: 'En un texto de requisitos, ¿cómo se identifican las principales Abstracciones (clases)?',
+    options: [
+      'Buscando los sustantivos que representan entidades del dominio',
+      'Buscando los verbos que indican acciones',
+      'Buscando los adjetivos calificativos',
+      'Buscando los signos de puntuación',
+    ],
+    correct: 0,
+    explanation: 'Los sustantivos suelen convertirse en clases o atributos, mientras que los verbos suelen convertirse en métodos.',
+  },
+  {
+    subject: 'poo', topic: 'Modularidad', level: 2, type: 'choice',
+    prompt: 'En POO, un módulo es una unidad independiente... ¿qué módulos no pueden faltar en cualquier proyecto bien estructurado?',
+    options: [
+      'Módulos de presentación, lógica de negocio y acceso a datos',
+      'Solo el módulo de base de datos',
+      'Solo el módulo de interfaz gráfica',
+      'Módulos de código máquina compilado',
+    ],
+    correct: 0,
+    explanation: 'Esta separación (como en MVC o Clean Architecture) asegura que el código sea mantenible y escalable.',
+  },
+  {
+    subject: 'poo', topic: 'Relaciones entre clases', level: 2, type: 'choice',
+    prompt: '¿Qué es la Cardinalidad en las relaciones entre clases?',
+    options: [
+      'El tamaño en bytes que ocupa un objeto en memoria',
+      'La cantidad total de métodos en una clase',
+      'El número de instancias de una clase que pueden relacionarse con una instancia de otra clase',
+      'El número total de clases en un proyecto',
+    ],
+    correct: 2,
+    explanation: 'Se expresa como 1:1, 1:N o M:N, indicando cuántos objetos de un lado se vinculan con cuántos del otro.',
+  },
+  {
+    subject: 'poo', topic: 'Polimorfismo', level: 2, type: 'predict',
+    prompt: '¿Qué imprime este código?',
+    code: `class Base {
+    public void mostrar() { System.out.println("Base"); }
+}
+class Derivada extends Base {
+    @Override
+    public void mostrar() { System.out.println("Derivada"); }
+}
+Base obj = new Derivada();
+obj.mostrar();`,
+    options: ['Derivada', 'Base', 'Error de compilación', 'null'],
+    correct: 0,
+    explanation: 'Gracias al polimorfismo dinámico, se ejecuta la versión sobrescrita (override) del método en la clase Derivada, aunque la variable sea de tipo Base.',
+  },
+  {
+    subject: 'poo', topic: 'Clases y objetos', level: 1, type: 'choice',
+    prompt: '¿Cuáles son las tres cosas fundamentales que debe tener un objeto?',
+    options: [
+      'Identidad, Estado (atributos) y Comportamiento (métodos)',
+      'Nombre, Dirección y Teléfono',
+      'Clase, Paquete y Módulo',
+      'Público, Privado y Protegido',
+    ],
+    correct: 0,
+    explanation: 'Identidad (lo distingue de otros), Estado (sus datos actuales) y Comportamiento (lo que puede hacer).',
+  },
+  {
+    subject: 'poo', topic: 'Clases y objetos', level: 1, type: 'choice',
+    prompt: '¿Cuál es la diferencia entre una clase y un objeto instancia de la misma clase?',
+    options: [
+      'Son exactamente lo mismo, solo cambia el nombre',
+      'La clase es el molde o definición; el objeto es la instancia concreta en memoria con valores reales',
+      'El objeto es el molde y la clase es la instancia',
+      'La clase ocupa memoria dinámica y el objeto no ocupa memoria',
+    ],
+    correct: 1,
+    explanation: 'La clase es el concepto abstracto (ej. "Auto"); el objeto es la entidad real (ej. "el Ford Focus rojo de Juan").',
+  },
+  {
+    subject: 'poo', topic: 'Relaciones entre clases', level: 2, type: 'choice',
+    prompt: '¿Qué es una relación de Uso (Dependencia)?',
+    options: [
+      'Una relación temporal donde un objeto utiliza a otro para cumplir una tarea, sin poseerlo',
+      'Una relación de herencia permanente',
+      'Una relación de composición fuerte',
+      'Una relación de implementación de interfaz',
+    ],
+    correct: 0,
+    explanation: 'Es la relación más débil. Ejemplo: un método recibe un objeto como parámetro, lo usa y lo libera.',
+  },
+  {
+    subject: 'poo', topic: 'Polimorfismo', level: 2, type: 'choice',
+    prompt: '¿Es lo mismo Sobrecarga que Polimorfismo? Explique.',
+    options: [
+      'Sí, son exactamente lo mismo en todos los contextos',
+      'La sobrecarga es dinámica y el polimorfismo es estático',
+      'No. La sobrecarga es un tipo de polimorfismo estático (mismo nombre, distintos parámetros), pero el polimorfismo también incluye el dinámico (sobreescritura)',
+      'La sobrecarga solo aplica a constructores, no a métodos',
+    ],
+    correct: 2,
+    explanation: 'La sobrecarga resuelve el método en compilación; el polimorfismo por anulación (overriding) lo resuelve en tiempo de ejecución.',
+  },
+  {
+    subject: 'poo', topic: 'Manejo de excepciones', level: 2, type: 'predict',
+    prompt: '¿Qué imprime este código al manejar una excepción?',
+    code: `try {
+    int x = 10 / 0;
+} catch (ArithmeticException e) {
+    System.out.println("Error matemático");
+} finally {
+    System.out.println("Fin del bloque");
+}`,
+    options: ['Error matemático\\nFin del bloque', 'Solo Error matemático', 'Solo Fin del bloque', 'El programa se detiene sin imprimir nada'],
+    correct: 0,
+    explanation: 'El bloque catch atrapa la excepción de división por cero. El bloque finally siempre se ejecuta, haya o no excepción.',
+  },
+  {
+    subject: 'poo', topic: 'Gestión de memoria', level: 3, type: 'choice',
+    prompt: '¿Para qué usamos Dispose y Finalize? ¿Cuáles son sus diferencias?',
+    options: [
+      'Dispose libera recursos no manejados de forma determinista (llamado explícitamente); Finalize es un destructor no determinista llamado por el Garbage Collector',
+      'Son lo mismo, solo cambian de nombre según el lenguaje de programación',
+      'Dispose es para liberar memoria RAM y Finalize para liberar espacio en disco',
+      'Finalize se llama siempre antes que Dispose de forma obligatoria',
+    ],
+    correct: 0,
+    explanation: 'Dispose se invoca manualmente para liberar recursos inmediatamente. Finalize es ejecutado por el GC en un momento indeterminado y es más costoso.',
+  },
+  {
+    subject: 'poo', topic: 'Interfaces', level: 2, type: 'choice',
+    prompt: '¿A qué llamamos "El Contrato de un Objeto"?',
+    options: [
+      'Al archivo de licencia del software',
+      'A la interfaz o conjunto de métodos públicos que promete implementar, definiendo cómo se puede interactuar con él',
+      'A los comentarios en el código fuente',
+      'A los atributos privados de la clase',
+    ],
+    correct: 1,
+    explanation: 'El contrato garantiza que el objeto responderá a ciertos mensajes (métodos) de una manera esperada.',
+  },
+  {
+    subject: 'poo', topic: 'Constructores', level: 3, type: 'predict',
+    prompt: '¿Qué sucede al intentar compilar este código?',
+    code: `class Base {
+    public Base(String nombre) { }
+}
+class Derivada extends Base {
+    public Derivada() { }
+}`,
+    options: ['Error de compilación: la clase Derivada debe llamar al constructor de Base', 'Se ejecuta correctamente', 'Error en tiempo de ejecución', 'Se imprime "null"'],
+    correct: 0,
+    explanation: 'Si la clase base no tiene un constructor sin parámetros, la clase derivada debe llamar explícitamente a `super(nombre)` o `base(nombre)` en su constructor.',
+  },
+  {
+    subject: 'poo', topic: 'Conceptos básicos', level: 2, type: 'choice',
+    prompt: '¿La abstracción y el encapsulamiento se complementan? Explique.',
+    options: [
+      'Sí. La abstracción decide QUÉ información mostrar (el modelo), y el encapsulamiento decide CÓMO ocultar los detalles internos de esa implementación',
+      'No, son conceptos opuestos y mutuamente excluyentes',
+      'Solo el encapsulamiento es relevante en POO moderna',
+      'La abstracción es para bases de datos y el encapsulamiento para redes',
+    ],
+    correct: 0,
+    explanation: 'Ambos trabajan juntos: la abstracción simplifica la realidad modelando solo lo esencial, y el encapsulamiento protege esa implementación interna.',
+  },
+  {
+    subject: 'poo', topic: 'Modularidad', level: 1, type: 'choice',
+    prompt: '¿Para qué me sirve modularizar el Código?',
+    options: [
+      'Para hacer que el código sea más largo y complejo',
+      'Para evitar el uso de funciones y métodos',
+      'Para obligar a usar un solo archivo en el proyecto',
+      'Para organizar el sistema en partes independientes, facilitando el mantenimiento, la reutilización y el trabajo en equipo',
+    ],
+    correct: 3,
+    explanation: 'La modularidad reduce la complejidad al dividir un problema grande en subproblemas manejables y aislados.',
+  },
+  {
+    subject: 'poo', topic: 'Constructores', level: 2, type: 'choice',
+    prompt: '¿Cuáles son las tareas que realizan el Constructor y el Destructor?',
+    options: [
+      'El constructor inicializa el estado del objeto al crearse; el destructor libera recursos antes de que el objeto sea eliminado de la memoria',
+      'Ambos crean nuevas instancias de la clase',
+      'El constructor borra datos y el destructor los crea',
+      'Ninguno de los dos tiene una tarea específica en lenguajes modernos',
+    ],
+    correct: 0,
+    explanation: 'El constructor prepara el objeto para su uso, y el destructor (o método de limpieza) asegura que no queden recursos colgados (archivos, conexiones).',
+  },
+  {
+    subject: 'poo', topic: 'Conceptos básicos', level: 2, type: 'choice',
+    prompt: '¿Cuáles son los Roles de los objetos en Programación Orientada a Objetos?',
+    options: [
+      'Pueden actuar como entidades (datos), controladores (lógica) o límites (interfaz con el exterior)',
+      'Solo pueden ser variables de texto',
+      'Solo pueden ser funciones matemáticas',
+      'No tienen roles definidos, son intercambiables',
+    ],
+    correct: 0,
+    explanation: 'Esta clasificación (Entity, Control, Boundary) es fundamental en patrones como MVC o análisis robusto.',
+  },
+  {
+    subject: 'poo', topic: 'Modelado', level: 2, type: 'choice',
+    prompt: '¿A qué se refiere "El lenguaje del Dominio del problema"?',
+    options: [
+      'A los términos y conceptos específicos del negocio o área que el software intenta resolver, usados para nombrar clases y métodos',
+      'Al lenguaje de programación utilizado (Java, C#, Python, etc.)',
+      'Al idioma del sistema operativo donde se ejecuta',
+      'Al código máquina binario que entiende el procesador',
+    ],
+    correct: 0,
+    explanation: 'Usar el lenguaje del dominio (como en DDD) hace que el código sea más legible y se alinee directamente con las reglas del negocio.',
+  },
+
+
+
+
+
+
 ];
 
 export function seedDocs(createdBy?: string) {

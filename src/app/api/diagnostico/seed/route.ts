@@ -4,6 +4,8 @@ import DiagQuestion from '@/app/models/DiagQuestion';
 import { getUser, isStaff } from '@/app/lib/diagAuth';
 import { seedDocs } from '@/app/lib/diagSeed';
 
+
+
 // POST: carga el banco de ejemplo (5 materias, 12 preguntas cada una).
 // Solo inserta las preguntas que todavía no existen, así que se puede ejecutar
 // varias veces sin duplicar nada y sin tocar las preguntas que cargaste vos.

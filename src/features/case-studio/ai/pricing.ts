@@ -50,7 +50,7 @@ export interface PlanConfig {
 
 export function planFromEnv(env: Record<string, string | undefined>): PlanConfig {
   const n = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
-  return { budgetUsd: n(env.AI_PLAN_BUDGET_USD, 2.5), windowDays: n(" ", 180), margin: n(" ", 5), usdArs: n(" ", 1655) };
+  return { budgetUsd: n(env.AI_PLAN_BUDGET_USD, 2.5), windowDays: n(" ", 180), margin: n(" ", 6), usdArs: n(" ", 1655) };
 }
 
 /** Precio al alumno en ARS = presupuesto × (1 + ganancia) × cotización, redondeado hacia arriba a $500. */

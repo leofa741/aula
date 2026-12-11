@@ -1,5 +1,6 @@
 import { uid } from '../../use-case-editor/model/factory';
 import { emptyDocument } from '../../use-case-editor/model/factory';
+import { emptyEr } from '../er/model';
 import type {
   Attribute, CaseProject, ClassElement, ClassKind, ClassRelation, ClassRelationKind, FragmentOp, Method,
   Parameter, Participant, ParticipantKind, Requirement, RequirementKind, SeqFragment, SeqMessage, SeqNote,
@@ -15,6 +16,7 @@ export const emptyProject = (name = 'Proyecto sin título'): CaseProject => ({
   requirements: [],
   classes: { classes: [], relations: [] },
   sequences: [],
+  er: emptyEr(),
 });
 
 export const CLASS_KIND_LABELS: Record<ClassKind, string> = {

@@ -1,0 +1,73 @@
+.editor {
+  --left: 210px;
+  --right: 290px;
+  display: grid;
+  grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'top top top' 'left canvas right' 'bottom bottom bottom';
+  width: 100%;
+  height: 100%;
+  min-height: 520px;
+  background: #fff;
+  color: #1f2937;
+  font: 13px/1.4 system-ui, sans-serif;
+  outline: none;
+}
+.editor button, .editor input, .editor select, .editor textarea {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+.editor button { cursor: pointer; }
+.editor button:hover:not(:disabled) { background: #f3f4f6; }
+.editor button:disabled { opacity: .45; cursor: default; }
+.editor button.active { background: #dbeafe; border-color: #2563eb; }
+.toolbar { grid-area: top; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-bottom: 1px solid #e5e7eb; }
+.editor input.title { font-weight: 600; min-width: 240px; margin-right: auto; }
+.left { grid-area: left; overflow: auto; border-right: 1px solid #e5e7eb; }
+.right { grid-area: right; overflow: auto; border-left: 1px solid #e5e7eb; padding: 4px; }
+.canvas { grid-area: canvas; position: relative; min-height: 0; }
+.footer { grid-area: bottom; border-top: 1px solid #e5e7eb; }
+.section { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+.section h3, .section h4 { margin: 6px 0 2px; font-size: 12px; text-transform: uppercase; color: #6b7280; }
+.editor button.treeItem { display: block; width: 100%; text-align: left; border: 0; }
+.field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 4px; }
+.scenario { border: 1px solid #e5e7eb; border-radius: 6px; margin: 0 0 8px; }
+.hint { color: #6b7280; margin: 4px 8px; }
+.problems { padding: 6px 10px; max-height: 160px; overflow: auto; }
+.problems ul { list-style: none; margin: 4px 0; padding: 0; }
+.editor .problems button { border: 0; padding: 2px 4px; }
+.toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10; padding: 8px 14px; background: #7f1d1d; color: #fff; border-radius: 6px; }
+
+.actor, .useCase, .boundary, .note { width: 100%; height: 100%; box-sizing: border-box; }
+.actor { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.figure { flex: 1; min-height: 0; width: 100%; fill: none; stroke: #1f2937; stroke-width: 2; }
+.useCase { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6px 18px; border: 1.5px solid #1f2937; border-radius: 50%; background: #eff6ff; }
+.boundary { text-align: center; padding: 8px; border: 1.5px solid #1f2937; }
+.note { padding: 8px; background: #fefce8; border: 1px solid #1f2937; white-space: pre-wrap; overflow: hidden; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+.stereotype { display: block; }
+.selected { filter: drop-shadow(0 0 4px #2563eb); }
+.handle { opacity: 0; width: 9px !important; height: 9px !important; }
+:global(.react-flow__node):hover .handle, .selected .handle { opacity: 1; }
+.edgeLabel { position: absolute; text-align: center; font-size: 11px; background: rgba(255,255,255,.9); padding: 0 4px; pointer-events: none; }
+
+/* Notebooks: paneles y textos más compactos */
+@media (max-width: 1440px), (max-height: 800px) {
+  .editor { --left: 170px; --right: 240px; font-size: 12px; }
+  .editor button, .editor input, .editor select, .editor textarea { padding: 3px 6px; }
+  .toolbar { padding: 5px; }
+}
+
+.editor.noLeft { --left: 0px; }
+.editor.noRight { --right: 0px; }
+.noLeft .left, .noRight .right { display: none; }
+.viewControls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+
+@media (max-width: 900px) {
+  .editor { --left: 150px; grid-template-columns: var(--left) minmax(0, 1fr); grid-template-rows: auto 70vh auto auto; grid-template-areas: 'top top' 'left canvas' 'right right' 'bottom bottom'; height: auto; }
+  .editor.noLeft { --left: 0px; }
+  .right { border-left: 0; border-top: 1px solid #e5e7eb; }
+}

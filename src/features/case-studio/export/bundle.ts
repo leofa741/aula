@@ -8,6 +8,8 @@ import { classesToPlantUml, sequenceToPlantUml } from './plantuml';
 import { classesToMermaid, sequenceToMermaid } from './mermaid';
 import { toMarkdown } from './markdown';
 import { toHtml } from './html';
+import { erToSvg } from '../er/render';
+import { erToMermaid, erToPlantUml, erToSql } from '../er/export';
 import { toXmiProject } from './xmi';
 import { projectToJson } from '../model/normalize';
 import { generateCode, LANGUAGE_LABELS, type Language } from '../codegen';
@@ -43,6 +45,12 @@ export async function buildBundle(project: CaseProject, png?: PngRenderer): Prom
   await diagram('clases', classDiagramToSvg(project.classes));
   out.push(f('diagramas/clases.puml', classesToPlantUml(project.classes, project.meta.name)));
   out.push(f('diagramas/clases.mmd', classesToMermaid(project.classes)));
+  if (project.er.entities.length) {
+    await diagram('entidad-relacion', erToSvg(project.er));
+    out.push(f('diagramas/entidad-relacion.puml', erToPlantUml(project.er)));
+    out.push(f('diagramas/entidad-relacion.mmd', erToMermaid(project.er)));
+    out.push(f('modelo/esquema.sql', erToSql(project.er, project.meta.name)));
+  }
   for (const [i, seq] of project.sequences.entries()) {
     const base = `secuencia-${String(i + 1).padStart(2, '0')}-${slug(seq.name, 'diagrama')}`;
     await diagram(base, sequenceToSvg(seq));

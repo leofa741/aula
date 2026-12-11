@@ -1,3 +1,4 @@
+import { normalizeEr } from '../er/model';
 import type { UcDocument } from '../../use-case-editor/types';
 import { cleanDocument, fromJson } from '../../use-case-editor/export/serialize';
 import { emptyDocument } from '../../use-case-editor/model/factory';
@@ -143,6 +144,7 @@ export function normalizeProject(raw: unknown): CaseProject {
     requirements: list(raw.requirements).map((r) => requirement(r, ucIds)),
     classes: { classes, relations: list(raw.classes?.relations).map((r) => relation(r, classIds)).filter((r): r is ClassRelation => !!r) },
     sequences: list(raw.sequences, 300).map((s) => sequence(s, ucIds, classIds)),
+    er: normalizeEr(raw.er),
   };
 }
 

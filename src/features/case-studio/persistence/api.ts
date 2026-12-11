@@ -6,11 +6,11 @@ export class ApiError extends Error {
   }
 }
 
-export interface ProjectSummary { useCases: number; requirements: number; classes: number; sequences: number }
+export interface ProjectSummary { useCases: number; requirements: number; classes: number; sequences: number; entities?: number }
 export interface ProjectListItem { _id: string; name: string; createdAt: string; updatedAt: string; summary: ProjectSummary | null }
 export interface ProjectRecord { _id: string; name: string; data: unknown; createdAt: string; updatedAt: string }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } });

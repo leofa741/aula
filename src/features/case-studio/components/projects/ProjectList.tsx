@@ -8,7 +8,6 @@ import { emptyProject } from '../../model/factory';
 import { normalizeProject, serializeProject } from '../../model/normalize';
 import { sampleProject } from '../../model/sample';
 import styles from '../../studio.module.css';
-import Swal from 'sweetalert2';
 
 export function ProjectList({ basePath = '/casos-de-uso' }: { basePath?: string }) {
   const router = useRouter();
@@ -50,36 +49,12 @@ export function ProjectList({ basePath = '/casos-de-uso' }: { basePath?: string 
     const res = await projectsApi.create(project.meta.name, serializeProject(project));
     router.push(`${basePath}/${res._id}`);
   });
-const remove = (item: ProjectListItem) => run(async () => {
-  // 1. Mostrar alerta de confirmación
-  const result = await Swal.fire({
-    title: '¿Estás seguro?',
-    text: `¿Eliminar «${item.name}»? Esta acción no se puede deshacer.`,
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonColor: '#ef4444', // Rojo (Tailwind red-500)
-    cancelButtonColor: '#64748b',  // Gris (Tailwind slate-500)
-    confirmButtonText: 'Sí, eliminar',
-    cancelButtonText: 'Cancelar',
-    reverseButtons: true // Pone el botón de cancelar a la izquierda (mejor UX)
+
+  const remove = (item: ProjectListItem) => run(async () => {
+    if (!window.confirm(`¿Eliminar «${item.name}»? Esta acción no se puede deshacer.`)) return;
+    await projectsApi.remove(item._id);
+    await load();
   });
-
-  // 2. Si el usuario cancela, detenemos la ejecución
-  if (!result.isConfirmed) return;
-
-  // 3. Ejecutar la eliminación y recargar
-  await projectsApi.remove(item._id);
-  await load();
-
-  // 4. (Opcional pero recomendado) Mostrar mensaje de éxito
-  Swal.fire({
-    title: '¡Eliminado!',
-    text: 'El proyecto se ha eliminado correctamente.',
-    icon: 'success',
-    timer: 2000,
-    showConfirmButton: false
-  });
-});
 
   return (
     <div className={styles.studio} style={{ height: 'auto', minHeight: 0 }}>

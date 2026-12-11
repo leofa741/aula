@@ -3,6 +3,8 @@ import { slug } from '../model/naming';
 import { download, svgToPng } from '../../use-case-editor/export';
 import { toSvg } from '../../use-case-editor/export/svg';
 import { toPlantUml as useCasesPlantUml } from '../../use-case-editor/export/plantuml';
+import { erToSvg } from '../er/render';
+import { erToMermaid, erToPlantUml, erToSql } from '../er/export';
 import { classDiagramToSvg } from '../render/classSvg';
 import { sequenceToSvg } from '../render/sequenceSvg';
 import { classesToPlantUml, sequenceToPlantUml } from './plantuml';
@@ -50,6 +52,13 @@ export async function exportSequence(p: CaseProject, sequenceId: string, format:
   const seq = p.sequences.find((s) => s.id === sequenceId);
   if (!seq) return;
   await saveDiagram(`${slug(p.meta.name)}-secuencia-${slug(seq.name, 'diagrama')}`, format, sequenceToSvg(seq), sequenceToPlantUml(seq), sequenceToMermaid(seq));
+}
+
+export async function exportEr(p: CaseProject, format: DiagramFormat) {
+  await saveDiagram(`${slug(p.meta.name)}-entidad-relacion`, format, erToSvg(p.er), erToPlantUml(p.er), erToMermaid(p.er));
+}
+export function exportSql(p: CaseProject) {
+  download(text(erToSql(p.er, p.meta.name), 'application/sql'), `${slug(p.meta.name)}.sql`);
 }
 
 export function exportProjectJson(p: CaseProject) {

@@ -1,4 +1,5 @@
 import type { Level, UcDocument } from '../use-case-editor/types';
+import type { ErDiagram } from './er/types';
 
 export type { Level };
 
@@ -156,4 +157,6 @@ export interface CaseProject {
   requirements: Requirement[];
   classes: ClassDiagram;
   sequences: SequenceDiagram[];
+  /** Diagrama entidad-relación (base de datos) */
+  er: ErDiagram;
 }

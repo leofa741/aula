@@ -10,17 +10,18 @@ import { useProjectSession, type SaveStatus } from '../../persistence/useProject
 import { validateProject, type ProjectProblem } from '../../model/validate';
 import { pruneUseCaseRefs } from '../../model/classOps';
 import type { GenerateResult } from '../../model/generate/fromUseCase';
-import { exportBundle, exportCodeZip, exportHtml, exportMarkdown, exportProjectJson, exportUseCaseDiagram, exportXmi } from '../../export';
+import { exportBundle, exportCodeZip, exportHtml, exportMarkdown, exportProjectJson, exportSql, exportUseCaseDiagram, exportXmi } from '../../export';
 import { ExportMenu } from '../common/ExportMenu';
 import { RequirementsEditor } from '../requirements/RequirementsEditor';
 import { ClassDiagramEditor } from '../classes/ClassDiagramEditor';
+import { ErEditor } from '../er/ErEditor';
 import { SequenceEditor } from '../sequence/SequenceEditor';
 import { GenerateDialog } from '../generate/GenerateDialog';
 import { DocumentationPanel } from '../docs/DocumentationPanel';
 import { OverviewPanel } from './OverviewPanel';
 import styles from '../../studio.module.css';
 
-type Tab = 'overview' | 'useCases' | 'requirements' | 'classes' | 'sequences' | 'docs';
+type Tab = 'overview' | 'useCases' | 'requirements' | 'classes' | 'sequences' | 'er' | 'docs';
 
 const STATUS: Record<SaveStatus, { label: string; cls: string }> = {
   saved: { label: 'Guardado', cls: styles.statusSaved },
@@ -111,6 +112,7 @@ export function ProjectWorkspace({ projectId, backHref = '/casos-de-uso' }: { pr
     ['requirements', `Requisitos (${project.requirements.length})`],
     ['classes', `Clases (${project.classes.classes.length})`],
     ['sequences', `Secuencia (${project.sequences.length})`],
+    ['er', `Entidad-relación (${project.er.entities.length})`],
     ['docs', 'Documentación'],
   ];
   const st = STATUS[status];
@@ -134,6 +136,7 @@ export function ProjectWorkspace({ projectId, backHref = '/casos-de-uso' }: { pr
           { title: 'Modelo', items: [
             { label: 'Proyecto JSON', run: () => exportProjectJson(project) },
             { label: 'XMI 2.1', run: () => exportXmi(project) },
+            { label: 'Modelo de datos (SQL)', run: () => exportSql(project) },
             { label: 'Casos de uso (PNG)', run: () => exportUseCaseDiagram(project, 'png') },
             { label: 'Casos de uso (SVG)', run: () => exportUseCaseDiagram(project, 'svg') },
           ] },
@@ -166,6 +169,7 @@ export function ProjectWorkspace({ projectId, backHref = '/casos-de-uso' }: { pr
         {tab === 'requirements' && <RequirementsEditor session={session} selectedId={sel.req} onSelect={(id) => setSel((s) => ({ ...s, req: id }))} />}
         {tab === 'classes' && <ClassDiagramEditor session={session} selectedId={sel.cls} onSelect={(id) => setSel((s) => ({ ...s, cls: id }))} onGenerate={() => setGen({})} notify={notify} />}
         {tab === 'sequences' && <SequenceEditor session={session} selectedId={sel.seq} onSelect={(id) => setSel((s) => ({ ...s, seq: id }))} onGenerate={(id) => setGen({ useCaseId: id })} notify={notify} />}
+        {tab === 'er' && <ErEditor session={session} notify={notify} />}
         {tab === 'docs' && <DocumentationPanel project={project} notify={notify} />}
         {toast && <div role="status" className={`${styles.toast} ${toast.error ? styles.toastError : ''}`}>{toast.message}</div>}
       </div>

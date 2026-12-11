@@ -1,3 +1,4 @@
+import { erToMermaid, erToSql } from '../er/export';
 import type { CaseProject } from '../types';
 import { buildSpec, messageTable } from './spec';
 import { classesToMermaid, sequenceToMermaid } from './mermaid';
@@ -86,6 +87,19 @@ export function toMarkdown(project: CaseProject): string {
     out.push(`| Requisito | ${spec.matrix.columns.map((c) => c.code).join(' | ')} |`, `|---|${spec.matrix.columns.map(() => ':-:').join('|')}|`);
     spec.matrix.rows.forEach((r) => out.push(`| ${r.req.code} ${cell(r.req.title)} | ${r.cells.map((c) => (c ? '✔' : '')).join(' | ')} |`));
     out.push('');
+  }
+  out.push('## 9. Modelo de datos (entidad-relación)', '');
+  if (!project.er.entities.length) out.push('_Sin modelo de datos._', '');
+  else {
+    out.push('```mermaid', erToMermaid(project.er), '```', '');
+    for (const en of project.er.entities) {
+      out.push(`### ${en.name}`, '');
+      if (en.doc) out.push(en.doc, '');
+      out.push('| Atributo | Tipo | Claves | Nulo | Descripción |', '|---|---|---|:-:|---|');
+      en.attributes.forEach((a) => out.push(`| \`${a.name}\` | ${a.type} | ${[a.pk && 'PK', a.fk && 'FK', a.unique && 'UQ'].filter(Boolean).join(' ')} | ${a.nullable ? 'sí' : 'no'} | ${cell(a.doc)} |`));
+      out.push('');
+    }
+    out.push('### Script SQL', '', '```sql', erToSql(project.er, project.meta.name).trimEnd(), '```', '');
   }
   return out.join('\n') + '\n';
 }

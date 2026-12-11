@@ -1,3 +1,5 @@
+import { erToSvg } from '../er/render';
+import { erToSql } from '../er/export';
 import type { CaseProject } from '../types';
 import { escapeXml } from '../../use-case-editor/export/text';
 import { toSvg } from '../../use-case-editor/export/svg';
@@ -22,7 +24,7 @@ export function toHtml(project: CaseProject): string {
   const body: string[] = [`<h1>${e(m.name)}</h1>`, `<p class="muted">Versión ${e(m.version)}${m.author ? ` · ${e(m.author)}` : ''} · ${spec.today}</p>`];
   if (m.description) body.push(`<p>${e(m.description)}</p>`);
 
-  const titles = ['Resumen', 'Actores', 'Requisitos funcionales', 'Requisitos no funcionales', 'Casos de uso', 'Diagrama de clases', 'Diagramas de secuencia', 'Trazabilidad'];
+  const titles = ['Resumen', 'Actores', 'Requisitos funcionales', 'Requisitos no funcionales', 'Casos de uso', 'Diagrama de clases', 'Diagramas de secuencia', 'Trazabilidad', 'Modelo de datos (entidad-relación)'];
   body.push(`<nav><ol>${titles.map((t, i) => `<li><a href="#s${i + 1}">${t}</a></li>`).join('')}</ol></nav>`);
   const h2 = (i: number) => `<h2 id="s${i + 1}">${i + 1}. ${titles[i]}</h2>`;
 
@@ -84,6 +86,19 @@ export function toHtml(project: CaseProject): string {
     body.push(`<table><tr><th>Requisito</th>${spec.matrix.columns.map((c) => `<th title="${e(c.name)}">${c.code}</th>`).join('')}</tr>${spec.matrix.rows.map((r) =>
       `<tr><td>${e(r.req.code)} ${e(r.req.title)}</td>${r.cells.map((c) => `<td class="yes">${c ? '✔' : ''}</td>`).join('')}</tr>`).join('')}</table>`);
   else body.push('<p class="muted">Sin datos.</p>');
+
+  body.push(h2(8));
+  if (!project.er.entities.length) body.push('<p class="muted">Sin modelo de datos.</p>');
+  else {
+    body.push(`<figure>${erToSvg(project.er).svg}<figcaption>Diagrama entidad-relación</figcaption></figure>`);
+    for (const en of project.er.entities) {
+      body.push(`<h3>${e(en.name)}</h3>`);
+      if (en.doc) body.push(`<p>${e(en.doc)}</p>`);
+      body.push(`<table><tr><th>Atributo</th><th>Tipo</th><th>Claves</th><th>Nulo</th><th>Descripción</th></tr>${en.attributes.map((a) =>
+        `<tr><td><code>${e(a.name)}</code></td><td>${e(a.type)}</td><td>${[a.pk && 'PK', a.fk && 'FK', a.unique && 'UQ'].filter(Boolean).join(' ')}</td><td>${a.nullable ? 'sí' : 'no'}</td><td>${e(a.doc)}</td></tr>`).join('')}</table>`);
+    }
+    body.push('<h3>Script SQL</h3>', `<pre><code>${e(erToSql(project.er, m.name))}</code></pre>`);
+  }
 
   return `<!doctype html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(m.name)}</title><style>${CSS}</style></head><body>${body.join('\n')}</body></html>`;
 }

@@ -1,94 +1,58 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/lib/auth';
+import mongoose from 'mongoose';
 import connectDB from '@/app/lib/mongoose';
 import SolicitudPremium from '@/app/models/SolicitudPremium';
-import SuscripcionPremium from '@/app/models/SuscripcionPremium';
-import mongoose from 'mongoose';
+import { fail, getUser, readJson } from '@/features/case-studio/ai/http';
+import { APPROVER_ROLES, getCatalogo, grantModule, normalizeEmail } from '@/app/lib/premium';
 
-interface DecodedToken {
-  id: string;
-  role: string;
-  email: string;
-}
+// PATCH { estado: 'aprobado' | 'rechazado', motivo? }
 
-async function getUser(_req: NextRequest): Promise<DecodedToken | null> {
-  try {
-    const session = await getServerSession(authOptions);
-    const u: any = session?.user;
-    if (!u?.id) return null;
-    return { 
-      id: String(u.id), 
-      role: String(u.role ?? ''),
-      email: String(u.email ?? ''),
-    };
-  } catch {
-    return null;
-  }
-}
-
-const fail = (message: string, status: number) => NextResponse.json({ message }, { status });
-
-// ✅ PATCH - Aprobar o rechazar solicitud (solo admin/profesor/superadmin)
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }  // ← Cambiado a Promise
-) {
+// Es atómico: solo una request puede pasar una solicitud de "pendiente" a otro estado (no hay doble aprobación).
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  let claimedId: string | null = null;
   try {
     await connectDB();
     const user = await getUser(req);
     if (!user) return fail('No autorizado', 401);
-    if (!['admin', 'superadmin', 'profesor'].includes(user.role)) {
-      return fail('Acceso denegado', 403);
-    }
+    if (!APPROVER_ROLES.includes(user.role)) return fail('Acceso denegado', 403);
 
-    const { id } = await params;  // ← Ahora hay que hacer await
-    
+    const { id } = await params;
     if (!mongoose.isValidObjectId(id)) return fail('ID inválido', 400);
+    const { body, error } = await readJson(req, 5_000);
+    if (error) return error;
+    const estado = body?.estado;
+    if (estado !== 'aprobado' && estado !== 'rechazado') return fail('Estado inválido', 400);
+    const motivo = typeof body?.motivo === 'string' ? body.motivo.trim().slice(0, 300) : '';
 
-    const body = await req.json();
-    const { estado } = body;
+    const actual: any = await SolicitudPremium.findById(id).lean();
+    if (!actual) return fail('Solicitud no encontrada', 404);
+    if (actual.estado !== 'pendiente') return fail(`La solicitud ya fue ${actual.estado}.`, 409);
+    if (normalizeEmail(actual.email) === normalizeEmail(user.email)) return fail('No puedes resolver tu propia solicitud.', 403);
+    const mod = getCatalogo()[actual.modulo];
+    if (estado === 'aprobado' && !mod) return fail('El módulo de esta solicitud ya no existe en el catálogo.', 400);
 
-    if (!['aprobado', 'rechazado'].includes(estado)) {
-      return fail('Estado inválido', 400);
-    }
-
-    const solicitud = await SolicitudPremium.findById(id);
-    if (!solicitud) return fail('Solicitud no encontrada', 404);
-
-    solicitud.estado = estado;
-    solicitud.aprobadoPor = user.email;
+    const now = new Date();
+    const set: Record<string, unknown> = { estado, aprobadoPor: normalizeEmail(user.email), resueltaEn: now };
+    if (estado === 'rechazado' && motivo) set.motivoRechazo = motivo;
+    // Reclamo atómico: solo gana quien la encuentra todavía "pendiente".
+    const claimed: any = await SolicitudPremium.findOneAndUpdate({ _id: id, estado: 'pendiente' }, { $set: set }, { new: true, strict: false } as any).lean();
+    if (!claimed) return fail('La solicitud ya fue resuelta por otra persona.', 409);
+    claimedId = id;
 
     if (estado === 'aprobado') {
-      solicitud.fechaPago = new Date();
-      solicitud.fechaVencimiento = new Date(Date.now() + 6 * 30 * 24 * 60 * 60 * 1000); // 6 meses
-      await solicitud.save();
-
-      // Crear o actualizar suscripción
-      const existing = await SuscripcionPremium.findOne({ email: solicitud.email });
-      
-      if (existing) {
-        if (!existing.modulos.includes(solicitud.modulo)) {
-          existing.modulos.push(solicitud.modulo);
-        }
-        existing.fechaVencimiento = solicitud.fechaVencimiento;
-        existing.activa = true;
-        await existing.save();
-      } else {
-        await SuscripcionPremium.create({
-          email: solicitud.email,
-          modulos: [solicitud.modulo],
-          fechaVencimiento: solicitud.fechaVencimiento,
-          activa: true,
-        });
-      }
-    } else {
-      await solicitud.save();
+      const { hasta } = await grantModule(claimed.email, claimed.modulo, mod.meses, now);
+      claimed.fechaPago = now;
+      claimed.fechaVencimiento = hasta;
+      await SolicitudPremium.updateOne({ _id: id }, { $set: { fechaPago: now, fechaVencimiento: hasta } }, { strict: false } as any);
     }
-
-    return NextResponse.json(solicitud);
+    claimedId = null;
+    return NextResponse.json(claimed);
   } catch (error) {
     console.error('Error en PATCH solicitud:', error);
+    // Si ya habíamos reclamado la solicitud pero falló el alta, la devolvemos a "pendiente" para poder reintentar.
+    if (claimedId) {
+      try { await SolicitudPremium.updateOne({ _id: claimedId }, { $set: { estado: 'pendiente' }, $unset: { aprobadoPor: '', resueltaEn: '', motivoRechazo: '' } }, { strict: false } as any); } catch (e) { console.error('No se pudo revertir la solicitud:', e); }
+    }
     return fail('Error al actualizar la solicitud', 500);
   }
 }

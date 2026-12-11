@@ -114,10 +114,7 @@ export default function MisCursosPage() {
                 Por ese motivo, quienes lo deseen podrán solicitar <span className="text-violet-300 font-medium">clases personalizadas e individuales</span> de manera voluntaria.
               </p>
               <div className="flex flex-wrap items-center gap-4 mt-4 pt-4 border-t border-violet-500/20">
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl font-bold text-emerald-400">$15.000</span>
-                  <span className="text-slate-400 text-sm">por hora</span>
-                </div>
+               
                 <div className="text-xs text-slate-400">
                   💡 Contratación totalmente opcional. El acceso a los cursos, materiales y actividades gratuitas no depende ni requiere la contratación de clases particulares.
                 </div>

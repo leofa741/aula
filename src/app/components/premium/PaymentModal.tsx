@@ -9,15 +9,29 @@ interface PaymentModalProps {
   moduloId: string;
   moduloNombre: string;
   onClose: () => void;
+  /** Monto a transferir (por defecto $20.000) */
+  monto?: number;
+  /** Texto bajo el título */
+  descripcion?: string;
+  /** Lista «Incluye» */
+  incluye?: string[];
 }
 
 
 const ALIAS_MP = "jorge.edu.mar17";
 const CBU = "0000003100124812489551";
 const TITULAR = "Jorge Eduardo Martinez";
-const MONTO = 20000;
+const MONTO_POR_DEFECTO = 20000;
+const DESCRIPCION_POR_DEFECTO = 'Tu espacio de trabajo en la nube. Guardá y recuperá tus proyectos desde cualquier lugar.';
+const INCLUYE_POR_DEFECTO = [
+  '50MB de almacenamiento en la nube',
+  'Acceso desde cualquier dispositivo',
+  'Historial de versiones',
+  'Vigencia: 1 semestre (6 meses)',
+];
 
-export default function PaymentModal({ moduloId, moduloNombre, onClose }: PaymentModalProps) {
+export default function PaymentModal({ moduloId, moduloNombre, onClose, monto, descripcion, incluye }: PaymentModalProps) {
+  const MONTO = monto ?? MONTO_POR_DEFECTO;
   const { data: session } = useSession();
   const [step, setStep] = useState<'info' | 'upload' | 'success'>('info');
   const [copiedAlias, setCopiedAlias] = useState(false);
@@ -149,29 +163,19 @@ export default function PaymentModal({ moduloId, moduloNombre, onClose }: Paymen
               </div>
               <h3 className="text-xl font-bold text-white mb-2">Activar {moduloNombre}</h3>
               <p className="text-sm text-slate-400 leading-relaxed">
-                Tu espacio de trabajo en la nube. Guardá y recuperá tus proyectos desde cualquier lugar.
+                {descripcion ?? DESCRIPCION_POR_DEFECTO}
               </p>
             </div>
 
             <div className="bg-slate-950/50 border border-slate-700/50 rounded-xl p-4 mb-6">
               <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">Incluye:</h4>
               <ul className="space-y-2 text-sm text-slate-400">
-                <li className="flex items-start gap-2">
-                  <FaCheck className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                  <span>50MB de almacenamiento en la nube</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <FaCheck className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                  <span>Acceso desde cualquier dispositivo</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <FaCheck className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                  <span>Historial de versiones</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <FaCheck className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                  <span>Vigencia: 1 semestre (6 meses)</span>
-                </li>
+                {(incluye ?? INCLUYE_POR_DEFECTO).map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <FaCheck className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
+                    <span>{item}</span>
+                  </li>
+                ))}
               </ul>
             </div>
 

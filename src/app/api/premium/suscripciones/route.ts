@@ -1,55 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/lib/auth';
 import connectDB from '@/app/lib/mongoose';
 import SuscripcionPremium from '@/app/models/SuscripcionPremium';
+import { fail, getUser } from '@/features/case-studio/ai/http';
+import { APPROVER_ROLES, detalleModulos } from '@/app/lib/premium';
 
-async function getUser(_req: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    const u: any = session?.user;
-    if (!u?.id) return null;
-    return { 
-      id: String(u.id), 
-      role: String(u.role ?? ''),
-    };
-  } catch {
-    return null;
-  }
-}
-
-const fail = (message: string, status: number) => NextResponse.json({ message }, { status });
-
+// Panel staff: igual que antes (activa, diasRestantes, estado) pero con el detalle por módulo.
 export async function GET(req: NextRequest) {
   try {
     await connectDB();
     const user = await getUser(req);
     if (!user) return fail('No autorizado', 401);
-    if (!['admin', 'superadmin', 'profesor'].includes(user.role)) {
-      return fail('Acceso denegado', 403);
-    }
+    if (!APPROVER_ROLES.includes(user.role)) return fail('Acceso denegado', 403);
 
-    const suscripciones = await SuscripcionPremium.find({})
-      .sort({ fechaVencimiento: 1 })
-      .lean();
-
-    const ahora = new Date();
-    const suscripcionesConEstado = suscripciones.map((s: any) => {
-      const vencimiento = new Date(s.fechaVencimiento);
-      const activa = s.activa && ahora < vencimiento;
-      const diasRestantes = Math.ceil((vencimiento.getTime() - ahora.getTime()) / (1000 * 60 * 60 * 24));
-      
+    const subs = await SuscripcionPremium.find({}).lean();
+    const out = subs.map((s: any) => {
+      const detalle = detalleModulos(s);
+      const activos = detalle.filter((d) => d.activo);
+      const maxHasta = Math.max(0, ...detalle.map((d) => d.hasta?.getTime() ?? 0));
+      const minActivo = activos.length ? Math.min(...activos.map((d) => d.diasRestantes)) : 0;
       return {
         ...s,
-        activa,
-        diasRestantes,
-        estado: activa 
-          ? diasRestantes <= 30 ? 'por_vencer' : 'activa'
-          : 'vencida',
+        activa: activos.length > 0,
+        fechaVencimiento: maxHasta ? new Date(maxHasta) : s.fechaVencimiento,
+        diasRestantes: activos.length ? minActivo : Math.ceil((maxHasta - Date.now()) / 86_400_000),
+        estado: !activos.length ? 'vencida' : minActivo <= 30 ? 'por_vencer' : 'activa',
+        detalle,
       };
     });
-
-    return NextResponse.json(suscripcionesConEstado);
+    // Lo que vence antes, primero.
+    out.sort((a: any, b: any) => a.diasRestantes - b.diasRestantes);
+    return NextResponse.json(out);
   } catch (error) {
     console.error('Error en GET suscripciones:', error);
     return fail('Error al obtener las suscripciones', 500);

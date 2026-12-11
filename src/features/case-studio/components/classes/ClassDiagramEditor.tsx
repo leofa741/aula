@@ -167,7 +167,6 @@ function Inner({ session, selectedId, onSelect, onGenerate, notify }: ClassEdito
               onPaneClick={() => onSelect(null)} onConnect={onConnect}
               connectionMode={ConnectionMode.Loose} deleteKeyCode={null} elevateNodesOnSelect={false}
               snapToGrid snapGrid={[10, 10]} minZoom={0.2} fitView fitViewOptions={FIT_OPTIONS} forceColorMode="light"
-              proOptions={{ hideAttribution: true }}
             >
               <Background gap={20} />
               <MiniMap pannable zoomable />

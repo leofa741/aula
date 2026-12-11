@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { ProjectWorkspace } from '@/features/case-studio/components/workspace/ProjectWorkspace';
+import { ProjectWorkspace } from '@/features-conper-editor-usecase/case-studio/components/workspace/ProjectWorkspace';
 
 
 // Altura de tu nav en píxeles (ajustala hasta que quede justo)

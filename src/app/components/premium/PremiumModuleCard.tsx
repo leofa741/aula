@@ -12,6 +12,11 @@ interface PremiumModuleCardProps {
   moduloId: string;
   href: string;
   userRole: string;
+  /** Monto, textos y nota opcionales (por defecto los del módulo de almacenamiento) */
+  monto?: number;
+  descripcion?: string;
+  incluye?: string[];
+  nota?: string;
 }
 
 export default function PremiumModuleCard({
@@ -22,6 +27,10 @@ export default function PremiumModuleCard({
   moduloId,
   href,
   userRole,
+  monto,
+  descripcion,
+  incluye,
+  nota,
 }: PremiumModuleCardProps) {
   const [showPayment, setShowPayment] = useState(false);
   const [tieneAcceso, setTieneAcceso] = useState(false);
@@ -36,6 +45,7 @@ export default function PremiumModuleCard({
         setLoading(false);
         return;
       }
+      
 
       try {
         const res = await fetch(`/api/premium/check?modulo=${moduloId}`);
@@ -110,19 +120,23 @@ export default function PremiumModuleCard({
             onClick={() => setShowPayment(true)}
             className={`w-full rounded-xl bg-gradient-to-r ${color} px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition-all hover:scale-105 hover:shadow-xl`}
           >
-            Activar módulo • $20.000/semestre
+            Activar módulo • ${(monto ?? 20000).toLocaleString('es-AR')}/semestre
           </button>
           
           <p className="mt-3 text-[10px] text-slate-500 text-center">
-            Incluye 50MB de almacenamiento en la nube
+            {nota ?? 'Incluye 50MB de almacenamiento en la nube'}
           </p>
         </div>
       </div>
+      
 
       {showPayment && (
         <PaymentModal
           moduloId={moduloId}
           moduloNombre={title}
+          monto={monto}
+          descripcion={descripcion}
+          incluye={incluye}
           onClose={() => setShowPayment(false)}
         />
       )}

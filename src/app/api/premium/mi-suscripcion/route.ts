@@ -1,56 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/lib/auth';
 import connectDB from '@/app/lib/mongoose';
 import SuscripcionPremium from '@/app/models/SuscripcionPremium';
+import { fail, getUser } from '@/features/case-studio/ai/http';
+import { detalleModulos, emailFilter } from '@/app/lib/premium';
 
-async function getUser(_req: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    const u: any = session?.user;
-    if (!u?.id) return null;
-    return { 
-      id: String(u.id), 
-      role: String(u.role ?? ''),
-      email: String(u.email ?? ''),
-    };
-  } catch {
-    return null;
-  }
-}
-
-const fail = (message: string, status: number) => NextResponse.json({ message }, { status });
-
+// Mantiene los campos de siempre (activa, modulos, fechaInicio, fechaVencimiento, diasRestantes) y agrega `detalle` con las fechas de cada módulo.
 export async function GET(req: NextRequest) {
   try {
     await connectDB();
     const user = await getUser(req);
     if (!user) return fail('No autorizado', 401);
+    const sub: any = user.email ? await SuscripcionPremium.findOne(emailFilter(user.email)).lean() : null;
+    const detalle = detalleModulos(sub);
+    if (!sub || !detalle.length) return NextResponse.json({ activa: false, modulos: [], detalle: [], mensaje: 'No tenés suscripciones activas' });
 
-    const suscripcion = await SuscripcionPremium.findOne({ email: user.email });
-
-    if (!suscripcion) {
-      return NextResponse.json({ 
-        activa: false, 
-        modulos: [],
-        mensaje: 'No tenés suscripciones activas' 
-      });
-    }
-
-    const ahora = new Date();
-    const vencimiento = new Date(suscripcion.fechaVencimiento);
-    const estaActiva = suscripcion.activa && ahora < vencimiento;
-    const diasRestantes = Math.ceil((vencimiento.getTime() - ahora.getTime()) / (1000 * 60 * 60 * 24));
-
+    const activos = detalle.filter((d) => d.activo);
+    const ref = activos.length ? activos : detalle;
+    const hastas = ref.map((d) => d.hasta?.getTime() ?? 0);
+    const desdes = ref.map((d) => d.desde?.getTime()).filter((x): x is number => !!x);
+    const maxHasta = new Date(Math.max(...hastas));
     return NextResponse.json({
-      activa: estaActiva,
-      modulos: suscripcion.modulos,
-      fechaInicio: suscripcion.fechaInicio,
-      fechaVencimiento: suscripcion.fechaVencimiento,
-      diasRestantes,
-      mensaje: estaActiva 
-        ? `Tu suscripción vence en ${diasRestantes} días` 
-        : 'Tu suscripción ha vencido',
+      activa: activos.length > 0,
+      modulos: detalle.map((d) => d.modulo),
+      fechaInicio: desdes.length ? new Date(Math.min(...desdes)) : null,
+      fechaVencimiento: maxHasta,
+      diasRestantes: Math.ceil((maxHasta.getTime() - Date.now()) / 86_400_000),
+      detalle,
+      mensaje: activos.length ? `Tenés ${activos.length} módulo(s) activo(s)` : 'Tu suscripción ha vencido',
     });
   } catch (error) {
     console.error('Error en GET mi-suscripcion:', error);

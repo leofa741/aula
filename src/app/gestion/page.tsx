@@ -7,7 +7,8 @@ import Link from 'next/link';
 import {
   FaShieldAlt, FaUsers, FaBookOpen, FaClipboardCheck, FaCog, FaArrowRight,
   FaUserGraduate, FaCalendarAlt, FaVideo, FaLightbulb, FaComments, FaEnvelope, FaTimes, FaInbox,
-  FaSitemap, FaProjectDiagram, FaDatabase, FaTools, FaChartLine // ✅ Agregado FaChartLine
+  FaSitemap, FaProjectDiagram, FaDatabase, FaTools, FaChartLine, // ✅ Agregado FaChartLine
+  FaCalculator
 } from 'react-icons/fa';
 import CoffeeModal from '../components/coffebutton/CoffeeModal';
 import CoffeeButton from '../components/coffebutton/CoffeeButton';
@@ -105,10 +106,17 @@ interface ModuleCardProps {
   available: boolean;
   isLabTrigger?: boolean;
   isTrackerTrigger?: boolean;
-  onTrack?: (title: string, href: string) => void; // ✅ Agregado para el tracking
+  onTrack?: (title: string, href: string) => void;
+  // ✅ Nuevas props opcionales para destacar módulos
+  badge?: string;
+  features?: string[];
 }
 
-function ModuleCard({ title, description, icon, href, color, available, onTrack }: ModuleCardProps) {
+
+
+
+
+function ModuleCard({ title, description, icon, href, color, available, onTrack, badge, features }: ModuleCardProps) {
   return (
     <Link
       href={available ? href : '#'}
@@ -118,16 +126,38 @@ function ModuleCard({ title, description, icon, href, color, available, onTrack 
         }
       }}
       className={`group relative flex flex-col p-6 rounded-2xl border backdrop-blur-sm transition-all duration-300 ${available
-        ? `${theme.bgCard} ${theme.border} hover:border-violet-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-900/20`
+        ? 'bg-slate-900/80 border-slate-700/50 hover:border-violet-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-900/20'
         : 'bg-slate-900/40 border-slate-800 opacity-60 cursor-not-allowed'
         }`}
     >
+      {/* ✅ Badge animado (ej: "IA") en la esquina superior derecha */}
+      {badge && available && (
+        <div className="absolute top-4 right-4 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/10 border border-violet-500/30 backdrop-blur-sm">
+          <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
+          <span className="text-[10px] font-bold text-violet-300 uppercase tracking-wider">{badge}</span>
+        </div>
+      )}
+
       <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center text-white mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
         {icon}
       </div>
+
       <h3 className="text-lg font-bold text-white mb-2 group-hover:text-violet-300 transition-colors">{title}</h3>
       <p className="text-sm text-slate-400 leading-relaxed mb-4 flex-grow">{description}</p>
-      <div className="flex items-center gap-2 text-sm font-medium text-violet-400 group-hover:text-violet-300 transition-colors">
+
+      {/* ✅ Lista de características generadas por la IA */}
+      {features && features.length > 0 && available && (
+        <div className="space-y-1.5 mb-4">
+          {features.map((feature, idx) => (
+            <div key={idx} className="flex items-center gap-2 text-xs text-slate-500 group-hover:text-slate-400 transition-colors">
+              <span className="text-violet-400">✦</span>
+              <span>{feature}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 text-sm font-medium text-violet-400 group-hover:text-violet-300 transition-colors mt-auto">
         {available ? 'Acceder al módulo' : 'Próximamente'}
         {available && <FaArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
       </div>
@@ -156,7 +186,7 @@ export default function PanelGestionPage() {
   const [trackerData, setTrackerData] = useState<any[]>([]);
   const [isLoadingTracker, setIsLoadingTracker] = useState(false);
 
-    // 🆕 Estado para el filtro de búsqueda por módulo
+  // 🆕 Estado para el filtro de búsqueda por módulo
   const [filterModule, setFilterModule] = useState('');
 
   useEffect(() => { setMounted(true); }, []);
@@ -382,6 +412,22 @@ export default function PanelGestionPage() {
     { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", href: "/aula/cursos-disponibles", icon: <FaBookOpen className="w-5 h-5" />, color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno"] },
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     {
+      title: "NotebooksLm",
+      description: "Crea y gestiona tus cuadernos de proyectos impulsados por IA.",
+      icon: <FaCalculator className="w-6 h-6" />,
+      href: "/cuadernos",
+      color: "from-violet-600 to-fuchsia-600",
+      available: true,
+      roles: ["alumno", "profesor", "admin", "superadmin"],
+      // ✅ Props nuevas que activan el diseño premium
+      badge: "IA",
+      features: [
+        "Casos de uso y requisitos",
+        "Clases y secuencias",
+        "Modelo de datos"
+      ]
+    },
+    {
       title: "🛠️ Laboratorio de Desarrollo",
       description: "Accede a todos los editores visuales, compiladores y herramientas de diagnóstico en un solo lugar.",
       icon: <FaTools className="w-6 h-6" />,
@@ -588,6 +634,7 @@ export default function PanelGestionPage() {
         </div>
       </div>
 
+
       {/* 🆕 MODAL DEL LABORATORIO DE DESARROLLO */}
       {showLabModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowLabModal(false)}>
@@ -648,8 +695,8 @@ export default function PanelGestionPage() {
       {/* 🆕 MODAL DE REGISTRO DE ACTIVIDAD (TRACKER) CON ESTADÍSTICAS Y FILTRO */}
       {showTrackerModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowTrackerModal(false)}>
-          <div 
-            className={`${theme.bgCard} border ${theme.border} rounded-2xl p-6 w-full max-w-4xl max-h-[99vh] flex flex-col relative animate-in fade-in zoom-in-95 duration-200`} 
+          <div
+            className={`${theme.bgCard} border ${theme.border} rounded-2xl p-6 w-full max-w-4xl max-h-[99vh] flex flex-col relative animate-in fade-in zoom-in-95 duration-200`}
             onClick={(e) => e.stopPropagation()}
           >
             <button onClick={() => setShowTrackerModal(false)} className="absolute top-4 right-4 p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors z-20">
@@ -658,7 +705,7 @@ export default function PanelGestionPage() {
 
             {/* Encabezado del Modal */}
             <div className="text-center mb-6 flex-shrink-0">
-           
+
               <h2 className="text-2xl font-bold text-white mb-2">Registro de Actividad</h2>
 
             </div>
@@ -708,7 +755,7 @@ export default function PanelGestionPage() {
               />
             </div>
 
-                 {/* Contenedor de la Tabla con Altura Máxima Controlada */}
+            {/* Contenedor de la Tabla con Altura Máxima Controlada */}
             <div className="overflow-y-auto pr-2 rounded-xl border border-slate-700/50 bg-slate-900/30 max-h-[70vh]">
               <table className="w-full text-left text-sm text-slate-300">
                 <thead className="sticky top-0 bg-slate-800/95 backdrop-blur-md z-10 shadow-sm">
@@ -720,7 +767,7 @@ export default function PanelGestionPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-700/50">
                   {/* 🆕 Lógica de filtrado en tiempo real */}
-                  {trackerData.filter((visit: any) => 
+                  {trackerData.filter((visit: any) =>
                     visit.moduleName.toLowerCase().includes(filterModule.toLowerCase())
                   ).length === 0 ? (
                     <tr>
@@ -769,7 +816,7 @@ export default function PanelGestionPage() {
           </div>
         </div>
       )}
-   
+
 
 
       <CoffeeModal
@@ -780,3 +827,9 @@ export default function PanelGestionPage() {
     </div>
   );
 }
+
+
+
+
+
+

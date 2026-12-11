@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 
-import { ProjectList } from '../../features/case-studio/components/projects/ProjectList';
+import { ProjectList } from '../../features-conper-editor-usecase/case-studio/components/projects/ProjectList';
 
 // Altura de tu nav en píxeles (ajustala hasta que quede justo)
 const NAV_H = 180;

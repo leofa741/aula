@@ -62,10 +62,12 @@ async function request(o: CallOptions): Promise<any> {
   const data: any = await res.json().catch(() => null);
   if (!res.ok) {
     const detail = data?.error?.message ? `: ${String(data.error.message).slice(0, 200)}` : '';
+    if (/credit balance/i.test(String(data?.error?.message ?? ''))) { console.error('Anthropic: saldo de crédito insuficiente:', data?.error?.message); throw new ClaudeError('El servicio de IA no tiene saldo disponible. Avisa al administrador de la plataforma.', 503); }
     if (res.status === 401) throw new ClaudeError('La clave de la API de Claude no es válida.', 500);
     if (res.status === 429) throw new ClaudeError('La IA está saturada por ahora. Reintenta en un minuto.', 429);
     if (res.status === 529) throw new ClaudeError('La IA está sobrecargada. Reintenta en un momento.', 503);
-    throw new ClaudeError(`La IA rechazó la solicitud (${res.status})${detail}`, 502);
+    console.error(`Anthropic rechazó la solicitud (${res.status})${detail}`);
+    throw new ClaudeError('La IA no pudo procesar la solicitud. Intenta de nuevo o prueba con otro archivo. Si sigue fallando, avisa al docente.', 502);
   }
   const u = data?.usage ?? {};
   o.onUsage?.({ model: String(data?.model ?? model), input: Number(u.input_tokens) || 0, output: Number(u.output_tokens) || 0, cacheRead: Number(u.cache_read_input_tokens) || 0, cacheWrite: Number(u.cache_creation_input_tokens) || 0 });

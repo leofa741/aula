@@ -9,10 +9,13 @@ import Canvas from './Canvas';
 import ClassResult from './ClassResult';
 import { WORLD } from './geometry';
 import s from './academy.module.css';
+import Swal from 'sweetalert2';
 
 const empty = (): Diagram => ({ shapes: [], links: [] });
 const uid = () => Math.random().toString(36).slice(2, 9);
 const KEY = (id: string) => `uml-academy:v1:${id}`;
+const FREE = 'libre';
+const STORY_KEY = 'uml-academy:v1:libre:story';
 const ICON: Record<Severity, string> = { error: '❌', warning: '⚠️', tip: '💡' };
 const ORDER: Record<Severity, number> = { error: 0, warning: 1, tip: 2 };
 
@@ -40,6 +43,7 @@ export default function UmlAcademy() {
   const [toast, setToast] = useState<string | null>(null);
   const [phase, setPhase] = useState<'draw' | 'classes'>('draw');
   const [ready, setReady] = useState(false);
+  const [story, setStory] = useState('');
   const nameRef = useRef<HTMLInputElement | null>(null);
 
   // Cargar el trabajo guardado de este reto
@@ -53,6 +57,8 @@ export default function UmlAcademy() {
     const t = setTimeout(() => { try { localStorage.setItem(KEY(challengeId), JSON.stringify(diagram)); } catch { /* sin almacenamiento */ } }, 400);
     return () => clearTimeout(t);
   }, [diagram, challengeId, ready]);
+  useEffect(() => { try { setStory(localStorage.getItem(STORY_KEY) ?? ''); } catch { /* sin almacenamiento */ } }, []);
+  useEffect(() => { try { localStorage.setItem(STORY_KEY, story); } catch { /* sin almacenamiento */ } }, [story]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 6000); return () => clearTimeout(t); }, [toast]);
 
   const report = useMemo(() => validate(diagram, challenge), [diagram, challenge]);
@@ -105,8 +111,44 @@ export default function UmlAcademy() {
     commit({ shapes: diagram.shapes.filter((x) => x.id !== selectedId), links: diagram.links.filter((l) => l.id !== selectedId && l.from !== selectedId && l.to !== selectedId) });
     setSelectedId(null);
   };
-  const reset = () => { if (confirm('¿Borrar todo el lienzo y empezar de nuevo?')) { commit(empty()); setSelectedId(null); setChecked(false); } };
+  const reset = async () => {
+    const result = await Swal.fire({
+      title: '¿Borrar todo el lienzo?',
+      text: 'Vas a empezar de nuevo y se perderán los cambios actuales.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Sí, borrar todo',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+      focusCancel: true,
+      background: '#1f2937',
+      color: '#f3f4f6',
+      customClass: { popup: 'rounded-xl' }
+    })
 
+    if (result.isConfirmed) {
+      commit(empty())
+      setSelectedId(null)
+      setChecked(false)
+
+      // Feedback visual opcional
+      Swal.fire({
+        title: 'Lienzo borrado',
+        text: 'Podés empezar de nuevo.',
+        icon: 'success',
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 1800,
+        timerProgressBar: true,
+        background: '#1f2937',
+        color: '#f3f4f6',
+        customClass: { popup: 'rounded-xl' }
+      })
+    }
+  }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -133,6 +175,7 @@ export default function UmlAcademy() {
         </div>
         <select className={s.select} value={challengeId} onChange={(e: any) => setChallengeId(e.target.value)} aria-label="Elegir reto">
           {CHALLENGES.map((c) => <option key={c.id} value={c.id}>Nivel {c.level} · {c.title}</option>)}
+          <option value={FREE}>✍️ Mi propio enunciado</option>
         </select>
       </header>
 
@@ -142,9 +185,24 @@ export default function UmlAcademy() {
         <div className={s.grid}>
           {/* Izquierda: reto y paleta */}
           <aside className={s.panel}>
-            <h3 className={s.h3}>🎯 {challenge?.title}</h3>
-            <p className={s.story}>{challenge?.story}</p>
-            <div className={s.learn}><b>Vas a aprender:</b><ul>{challenge?.learn.map((l) => <li key={l}>{l}</li>)}</ul></div>
+            {challenge ? (
+              <>
+                <h3 className={s.h3}>🎯 {challenge.title}</h3>
+                <p className={s.story}>{challenge.story}</p>
+                <div className={s.learn}><b>Vas a aprender:</b><ul>{challenge.learn.map((l) => <li key={l}>{l}</li>)}</ul></div>
+              </>
+            ) : (
+              <>
+                <h3 className={s.h3}>✍️ Tu propio enunciado</h3>
+                <textarea className={s.input} rows={6} maxLength={3000} value={story} placeholder="Pegá o escribí acá el enunciado de tu proyecto. Te sirve de guía mientras dibujás."
+                  onChange={(e: any) => setStory(e.target.value)} />
+                <p className={s.helpBox}>En este modo reviso la <b>forma</b> del diagrama (nombres, límites del sistema, conexiones, include/extend), pero <b>no puedo saber si cubre todo tu enunciado</b>. Para eso hacete estas preguntas:
+                  <br />• ¿Quiénes usan el sistema? → actores
+                  <br />• ¿Qué quiere lograr cada uno? → casos de uso
+                  <br />• ¿Hay un paso que ocurre SIEMPRE en varios casos? → «include»
+                  <br />• ¿Hay un paso que ocurre A VECES? → «extend»</p>
+              </>
+            )}
 
             <h4 className={s.h4}>Figuras <span className={s.muted}>(arrastralas o tocalas)</span></h4>
             <div className={s.palette}>

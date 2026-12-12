@@ -197,5 +197,5 @@ export function validate(d: Diagram, ch: Challenge | null): Report {
 
   const errors = issues.filter((i) => i.severity === 'error').length;
   const hasContent = ucs.length > 0 && actors.length > 0;
-  return { issues, progress, missingHints, passed: ch ? errors === 0 && allDone && !!systems.length && !issues.some((i) => i.id === 'no-system') : errors === 0 && hasContent };
+  return { issues, progress, missingHints, passed: ch ? errors === 0 && allDone && !!systems.length && !issues.some((i) => i.id === 'no-system') : errors === 0 && hasContent && systems.length > 0 };
 }

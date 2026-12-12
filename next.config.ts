@@ -9,29 +9,21 @@ const withPWA = withPWAInit({
   scope: '/',
   cacheOnFrontEndNav: true,
   reloadOnOnline: true,
+  cacheStartUrl: false,      // ← Clave para el bug
+  dynamicStartUrl: false,    // ← Clave para el bug
   
-  // ⚠️ ESTAS DOS LÍNEAS SON LA CLAVE PARA EVITAR EL BUG ⚠️
-  cacheStartUrl: false,      
-  dynamicStartUrl: false,    
-
   workboxOptions: {
     skipWaiting: true,
     clientsClaim: true,
     cleanupOutdatedCaches: true,
-    
     runtimeCaching: [
       {
         urlPattern: /^https:\/\/res\.cloudinary\.com\/.*/i,
         handler: 'CacheFirst',
         options: {
           cacheName: 'cloudinary-images',
-          expiration: {
-            maxEntries: 100,
-            maxAgeSeconds: 60 * 60 * 24 * 30,
-          },
-          cacheableResponse: {
-            statuses: [0, 200],
-          },
+          expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
+          cacheableResponse: { statuses: [0, 200] },
         },
       },
       {
@@ -39,10 +31,7 @@ const withPWA = withPWAInit({
         handler: 'CacheFirst',
         options: {
           cacheName: 'static-images',
-          expiration: {
-            maxEntries: 60,
-            maxAgeSeconds: 60 * 60 * 24 * 30,
-          },
+          expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 },
         },
       },
     ],
@@ -51,9 +40,7 @@ const withPWA = withPWAInit({
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  eslint: { ignoreDuringBuilds: true },
   env: {
     MONGODB_CNN: process.env.MONGODB_CNN,
     JWT_SECRET: process.env.JWT_SECRET,
@@ -67,7 +54,7 @@ const nextConfig: NextConfig = {
     CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
   },
   images: {
-    unoptimized: true, // ⚠️ Ojo: en producción con dominio real, considera quitar esto para usar la optimización de Next.js
+    unoptimized: true,
     remotePatterns: [
       { protocol: 'https', hostname: '**' },
       { protocol: 'http', hostname: '**' },

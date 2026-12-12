@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 // Altura de tu nav en píxeles (ajustala hasta que quede justo)
-const NAV_H = 100;
+const NAV_H = 140;
 
 export default function AprenderUmlPage() {
   const { status } = useSession();

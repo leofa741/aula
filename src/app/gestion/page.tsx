@@ -411,6 +411,7 @@ export default function PanelGestionPage() {
     { title: "Mis Cursos", description: "Accede a las clases en vivo, materiales y tareas.", icon: <FaUserGraduate className="w-6 h-6" />, href: "/aula/mis-cursos", color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", href: "/aula/cursos-disponibles", icon: <FaBookOpen className="w-5 h-5" />, color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno"] },
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
+    { title: "Aprender UML", description: "Arma casos de uso arrastrando figuras, recibe correcciones con su porqué y mira cómo se convierten en clases.", icon: <FaProjectDiagram className="w-6 h-6" />, href: "/aprender-uml", color: "from-sky-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     {
       title: "NotebooksLm",
       description: "Crea y gestiona tus cuadernos de proyectos impulsados por IA.",

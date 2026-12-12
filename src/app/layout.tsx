@@ -10,7 +10,7 @@ import Navbar from "./components/navbar/Navbar";
 
 import { Providers } from "./providers/Providers";
 import { ToastContainer } from "react-toastify";
-import { Analytics } from "@vercel/analytics/react"
+
 import Loader from "./components/loading/Loader";
 import VersionChecker from "./components/version/VersionChecker";
 
@@ -116,7 +116,7 @@ export default function RootLayout({
             </a>
 
             <Loader />
-            <Analytics />
+        
             <ToastContainer
               position="top-right"
               autoClose={3000}

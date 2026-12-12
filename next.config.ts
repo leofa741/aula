@@ -1,9 +1,7 @@
 import type { NextConfig } from 'next';
 import withPWAInit from '@ducanh2912/next-pwa';
 
-// 🔹 Configuración del PWA
 const withPWA = withPWAInit({
-  // ✅ Opciones válidas de PluginOptions
   dest: 'public',
   disable: process.env.NODE_ENV === 'development',
   register: true,
@@ -11,19 +9,16 @@ const withPWA = withPWAInit({
   scope: '/',
   cacheOnFrontEndNav: true,
   reloadOnOnline: true,
-  cacheStartUrl: true,
-  dynamicStartUrl: true,
   
-  // Excluir archivos grandes del precache
-  publicExcludes: ['!node_modules/**/*'],
-  
-  // ✅ TODO lo de Workbox va DENTRO de workboxOptions
+  // ⚠️ ESTAS DOS LÍNEAS SON LA CLAVE PARA EVITAR EL BUG ⚠️
+  cacheStartUrl: false,      
+  dynamicStartUrl: false,    
+
   workboxOptions: {
-    skipWaiting: true,           // ✅ Aquí SÍ existe
-    clientsClaim: true,          // ✅ Aquí SÍ existe
-    cleanupOutdatedCaches: true, // Limpia caches viejos
+    skipWaiting: true,
+    clientsClaim: true,
+    cleanupOutdatedCaches: true,
     
-    // ✅ runtimeCaching también va aquí
     runtimeCaching: [
       {
         urlPattern: /^https:\/\/res\.cloudinary\.com\/.*/i,
@@ -32,7 +27,7 @@ const withPWA = withPWAInit({
           cacheName: 'cloudinary-images',
           expiration: {
             maxEntries: 100,
-            maxAgeSeconds: 60 * 60 * 24 * 30, // 30 días
+            maxAgeSeconds: 60 * 60 * 24 * 30,
           },
           cacheableResponse: {
             statuses: [0, 200],
@@ -54,7 +49,6 @@ const withPWA = withPWAInit({
   },
 });
 
-// 🔹 Tu configuración existente
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   eslint: {
@@ -73,19 +67,12 @@ const nextConfig: NextConfig = {
     CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
   },
   images: {
-    unoptimized: true,
+    unoptimized: true, // ⚠️ Ojo: en producción con dominio real, considera quitar esto para usar la optimización de Next.js
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
-      {
-        protocol: 'http',
-        hostname: '**',
-      },
+      { protocol: 'https', hostname: '**' },
+      { protocol: 'http', hostname: '**' },
     ],
   },
 };
 
-// 🔹 Exportar envuelto con PWA
 export default withPWA(nextConfig);

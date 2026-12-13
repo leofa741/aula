@@ -8,7 +8,8 @@ import {
   FaShieldAlt, FaUsers, FaBookOpen, FaClipboardCheck, FaCog, FaArrowRight,
   FaUserGraduate, FaCalendarAlt, FaVideo, FaLightbulb, FaComments, FaEnvelope, FaTimes, FaInbox,
   FaSitemap, FaProjectDiagram, FaDatabase, FaTools, FaChartLine, // ✅ Agregado FaChartLine
-  FaCalculator
+  FaCalculator,
+  FaPuzzlePiece
 } from 'react-icons/fa';
 import CoffeeModal from '../components/coffebutton/CoffeeModal';
 import CoffeeButton from '../components/coffebutton/CoffeeButton';
@@ -412,6 +413,15 @@ export default function PanelGestionPage() {
     { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", href: "/aula/cursos-disponibles", icon: <FaBookOpen className="w-5 h-5" />, color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno"] },
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     { title: "Aprender UML", description: "Arma casos de uso arrastrando figuras, recibe correcciones con su porqué y mira cómo se convierten en clases.", icon: <FaProjectDiagram className="w-6 h-6" />, href: "/aprender-uml", color: "from-sky-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
+     {
+      title: "Aprender Patrones de Diseño",
+      description: "Arma Strategy, Factory, Observer y Repository arrastrando clases, recibe correcciones con su porqué y compara el código antes y después.",
+      icon: <FaPuzzlePiece className="w-6 h-6" />,
+      href: "/aprender-patrones",
+      color: "from-orange-600 to-rose-600",
+      available: true,
+      roles: ["alumno", "profesor", "admin", "superadmin"]
+    },
     {
       title: "Aprender Modelo E-R",
       description: "Diseña modelos E-R arrastrando entidades y relaciones, recibe correcciones con su porqué y mira cómo se convierten en tablas SQL.",

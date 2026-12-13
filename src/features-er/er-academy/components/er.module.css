@@ -1,0 +1,12 @@
+.rel{cursor:pointer;color:var(--text)}.relLine{stroke:currentColor;stroke-width:2;fill:none}.relSel .relLine{stroke:var(--accent);stroke-width:3.5}
+.foot{color:var(--text)}
+.ring_error{stroke:var(--bad)}.ring_warning{stroke:var(--warn)}.ring_tip{stroke:var(--accent)}.ringPending{stroke:var(--ok)}
+.attrs{display:grid;gap:6px;width:100%}
+.attrRow{display:grid;grid-template-columns:minmax(120px,1.4fr) 100px 46px 56px 56px 32px;gap:6px;align-items:center}
+.attrHead{font-size:.75rem;color:var(--muted)}
+.sm{padding:6px 8px;font-size:.9rem}
+.sentence{background:var(--panel2);border-radius:8px;padding:8px 10px;font-size:.9rem}
+.sqlBox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:.82rem;max-height:60vh}
+.svgBox{overflow:auto;background:#fff;border-radius:12px;border:1px solid var(--line);padding:6px}
+.stepItem{background:var(--panel2);border-radius:8px;padding:8px 10px;font-size:.88rem}.stepItem b{display:block;font-family:ui-monospace,monospace}
+@media (max-width:760px){.attrRow{grid-template-columns:1fr 90px 40px 50px 50px 30px}}

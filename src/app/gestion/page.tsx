@@ -413,6 +413,15 @@ export default function PanelGestionPage() {
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     { title: "Aprender UML", description: "Arma casos de uso arrastrando figuras, recibe correcciones con su porqué y mira cómo se convierten en clases.", icon: <FaProjectDiagram className="w-6 h-6" />, href: "/aprender-uml", color: "from-sky-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
     {
+      title: "Aprender Modelo E-R",
+      description: "Diseña modelos E-R arrastrando entidades y relaciones, recibe correcciones con su porqué y mira cómo se convierten en tablas SQL.",
+      icon: <FaDatabase className="w-6 h-6" />,
+      href: "/aprender-er",
+      color: "from-emerald-600 to-teal-600",
+      available: true,
+      roles: ["alumno", "profesor", "admin", "superadmin"]
+    },
+    {
       title: "NotebooksLm",
       description: "Crea y gestiona tus cuadernos de proyectos impulsados por IA.",
       icon: <FaCalculator className="w-6 h-6" />,

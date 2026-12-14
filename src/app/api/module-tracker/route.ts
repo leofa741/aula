@@ -57,10 +57,27 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ message: 'Acceso denegado: Solo personal autorizado' }, { status: 403 });
     }
 
-    // Obtener las últimas 100 visitas, ordenadas de la más reciente a la más antigua
-    const visits = await ModuleTracker.find()
+    // 🆕 1. Leer parámetros de la URL
+    const { searchParams } = new URL(req.url);
+    const limitParam = searchParams.get('limit');
+    const skipParam = searchParams.get('skip');
+    const searchParam = searchParams.get('search');
+
+    // 🆕 2. Definir límites seguros (máximo 500 por petición para no saturar el servidor)
+    const limit = limitParam ? Math.min(parseInt(limitParam, 10), 500) : 100;
+    const skip = skipParam ? parseInt(skipParam, 10) : 0;
+
+    // 🆕 3. Crear un objeto de consulta (si hay búsqueda, filtramos en la BD)
+    const query: any = {};
+    if (searchParam) {
+      query.moduleName = { $regex: searchParam, $options: 'i' }; // Búsqueda insensible a mayúsculas
+    }
+
+    // 🆕 4. Ejecutar la consulta con skip, limit y sort
+    const visits = await ModuleTracker.find(query)
       .sort({ visitedAt: -1 })
-      .limit(100)
+      .skip(skip)
+      .limit(limit)
       .select('userEmail moduleName modulePath visitedAt');
 
     return NextResponse.json(visits);

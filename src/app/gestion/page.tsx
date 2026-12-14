@@ -190,6 +190,10 @@ export default function PanelGestionPage() {
   // 🆕 Estado para el filtro de búsqueda por módulo
   const [filterModule, setFilterModule] = useState('');
 
+  // 🆕 Estados para paginación del Tracker
+  const [skip, setSkip] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+
   useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
@@ -327,17 +331,35 @@ export default function PanelGestionPage() {
     }
   };
 
-  // 🆕 Función para cargar los datos del tracker (Solo staff)
-  const loadTrackerData = async () => {
+  // 🆕 Función para cargar los datos del tracker con paginación
+  const loadTrackerData = async (reset = false) => {
+    if (reset) {
+      setTrackerData([]);
+      setSkip(0);
+      setHasMore(true);
+    }
+
     setIsLoadingTracker(true);
     try {
       const token = session?.user?.token || localStorage.getItem('token');
-      const res = await fetch('/api/module-tracker', {
+      const limit = 100; // Cargamos de a 100 para que sea rápido y fluido
+
+      // Enviamos skip y limit a la API
+      const res = await fetch(`/api/module-tracker?limit=${limit}&skip=${reset ? 0 : skip}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+
       if (res.ok) {
         const data = await res.json();
-        setTrackerData(data);
+
+        // Si la API devuelve menos registros que el límite, significa que ya no hay más datos en la BD
+        if (data.length < limit) {
+          setHasMore(false);
+        }
+
+        // Acumulamos los datos (o los reiniciamos si es una nueva búsqueda)
+        setTrackerData(prev => reset ? data : [...prev, ...data]);
+        setSkip(prev => prev + limit);
         setShowTrackerModal(true);
       }
     } catch (error) {
@@ -413,7 +435,7 @@ export default function PanelGestionPage() {
     { title: "Catálogo de Cursos", description: "Explora los cursos disponibles e inscríbete.", href: "/aula/cursos-disponibles", icon: <FaBookOpen className="w-5 h-5" />, color: "from-emerald-600 to-teal-600", available: true, roles: ["alumno"] },
     { title: "Calendario de Clases", description: "Visualiza y agenda clases, reuniones y fechas importantes.", icon: <FaCalendarAlt className="w-6 h-6" />, href: "/aula/calendario", color: "from-violet-600 to-fuchsia-600", available: true, roles: ["profesor", "admin", "superadmin"] },
     { title: "Aprender UML", description: "Arma casos de uso arrastrando figuras, recibe correcciones con su porqué y mira cómo se convierten en clases.", icon: <FaProjectDiagram className="w-6 h-6" />, href: "/aprender-uml", color: "from-sky-600 to-indigo-600", available: true, roles: ["alumno", "profesor", "admin", "superadmin"] },
-     {
+    {
       title: "Aprender Patrones de Diseño",
       description: "Arma Strategy, Factory, Observer y Repository arrastrando clases, recibe correcciones con su porqué y compara el código antes y después.",
       icon: <FaPuzzlePiece className="w-6 h-6" />,
@@ -630,9 +652,10 @@ export default function PanelGestionPage() {
             // 🆕 Renderizado especial para el botón del Tracker
             if (module.isTrackerTrigger) {
               return (
+                // 🆕 CORREGIDO: Usamos una función flecha () => para evitar el conflicto del MouseEvent
                 <button
                   key={index}
-                  onClick={loadTrackerData}
+                  onClick={() => loadTrackerData(true)} // <--- AQUÍ ESTÁ EL CAMBIO
                   disabled={isLoadingTracker}
                   className={`group relative flex flex-col p-6 rounded-2xl border backdrop-blur-sm transition-all duration-300 text-left w-full ${theme.bgCard} ${theme.border} hover:border-indigo-500/50 hover:bg-slate-800/90 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-900/20`}
                 >
@@ -822,29 +845,50 @@ export default function PanelGestionPage() {
                   )}
                 </tbody>
               </table>
-            </div>
 
-            {/* Pie del Modal */}
-            <div className="mt-4 pt-4 border-t border-slate-700/50 flex justify-between items-center text-xs text-slate-500 flex-shrink-0">
-              <span>
-                Mostrando {trackerData.filter((v: any) => v.moduleName.toLowerCase().includes(filterModule.toLowerCase())).length} de {trackerData.length} registros
-              </span>
-              <button onClick={() => { setFilterModule(''); setShowTrackerModal(false); }} className="text-slate-400 hover:text-white transition-colors">
-                Cerrar
-              </button>
+              {/* 🆕 Botón de Cargar Más (aparece solo si hay más datos) */}
+              {hasMore && trackerData.length > 0 && (
+                <div className="p-4 text-center border-t border-slate-700/50">
+                  <button
+                    onClick={() => loadTrackerData(false)}
+                    disabled={isLoadingTracker}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isLoadingTracker ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-transparent border-t-white" />
+                        Cargando...
+                      </span>
+                    ) : (
+                      'Cargar más registros'
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
+          </div>
+
+
+          {/* Pie del Modal */}
+          <div className="mt-4 pt-4 border-t border-slate-700/50 flex justify-between items-center text-xs text-slate-500 flex-shrink-0">
+            <span>
+              Mostrando {trackerData.filter((v: any) => v.moduleName.toLowerCase().includes(filterModule.toLowerCase())).length} de {trackerData.length} registros
+            </span>
+            <button onClick={() => { setFilterModule(''); setShowTrackerModal(false); }} className="text-slate-400 hover:text-white transition-colors">
+              Cerrar
+            </button>
           </div>
         </div>
       )}
+      
 
 
-
-      <CoffeeModal
-        isOpen={showCoffeeModal}
-        onClose={() => setShowCoffeeModal(false)}
-        alias="jorge.edu.mar17"
-      />
-    </div>
+<CoffeeModal
+  isOpen={showCoffeeModal}
+  onClose={() => setShowCoffeeModal(false)}
+  alias="jorge.edu.mar17"
+/>
+    </div >
   );
 }
 

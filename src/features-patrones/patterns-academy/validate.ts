@@ -18,7 +18,7 @@ export function canLink(d: PDiagram, kind: PLinkKind, fromId: string, toId: stri
     if (b.kind === 'interface' && a.kind !== 'interface') return { ok: false, why: 'Una clase no "hereda" de una interfaz: la implementa. Usá "Implementa".' };
     if (a.kind === 'interface' && b.kind !== 'interface') return { ok: false, why: 'Una interfaz solo puede extender a otra interfaz.' };
   }
-  if ((kind === 'assoc' || kind === 'depend') && a.kind === 'interface') return { ok: false, why: 'Una interfaz solo define métodos: no guarda campos ni crea objetos, así que no puede "tener" o "usar" otras clases.' };
+  if (kind === 'assoc' && a.kind === 'interface') return { ok: false, why: 'Una interfaz solo define métodos: no guarda campos, así que no puede "tener" otra clase. Lo que sí puede es "usarla" (dependencia) cuando sus métodos reciben o devuelven ese tipo.' };
   if (d.links.some((l) => l.kind === kind && l.from === fromId && l.to === toId)) return { ok: false, why: 'Esa conexión ya existe.' };
   if ((kind === 'implement' || kind === 'inherit') && d.links.some((l) => (l.kind === 'implement' || l.kind === 'inherit') && l.from === toId && l.to === fromId)) return { ok: false, why: 'Eso crearía un círculo: A y B se heredarían mutuamente.' };
   return { ok: true };
@@ -113,7 +113,8 @@ export function validatePattern(d: PDiagram, challengeId: string | null, variant
     need('obs', 'Al menos 2 observadores concretos', obs.length >= 2, 'La interfaz necesita al menos dos implementaciones (por ejemplo pantalla web y app).');
     const subj = O ? d.classes.filter((c) => c.kind === 'class' && !obs.includes(c) && outs(c.id, 'assoc').some((l) => l.to === O.id)) : [];
     need('subj', 'Un sujeto (la cotización) que guarda la interfaz', subj.length > 0, 'Falta el sujeto: una clase con una asociación hacia la interfaz Observador.');
-    const S = subj[0] ?? null;
+    // si hay varios candidatos, nos quedamos con el que ya tiene la lista marcada
+    const S = (O ? subj.find((c) => outs(c.id, 'assoc').some((l) => l.to === O.id && l.many)) : null) ?? subj[0] ?? null;
     need('many', 'El sujeto guarda varios observadores (lista)', !!S && !!O && outs(S.id, 'assoc').some((l) => l.to === O.id && l.many), 'En la asociación del sujeto marcá "guarda varios": un sujeto avisa a muchos observadores.');
     need('methods', 'El sujeto tiene métodos para suscribir y notificar', !!S && S.methods.filter((m) => m.trim()).length >= 2, 'El sujeto necesita al menos dos métodos (por ejemplo "suscribir" y "notificar").');
     let clean = !!S;

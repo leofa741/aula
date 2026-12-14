@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LINK_INFO, PATTERN_CHALLENGES, getPatternChallenge } from '../challenges';
 import { toTypeScript } from '../codegen';
+import { buildSequence } from '../sequence';
+import SequenceView from './SequenceView';
 import type { Issue, PDiagram, PLinkKind, Severity } from '../types';
 import { DEFAULT_NAMES, canLink, validatePattern } from '../validate';
 import PatternCanvas, { WORLD, sizeOf, type Sel } from './PatternCanvas';
@@ -37,11 +39,12 @@ export default function PatternsAcademy() {
   const [hintsShown, setHintsShown] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [phase, setPhase] = useState<'draw' | 'code'>('draw');
+  const [view, setView] = useState<'code' | 'seq'>('code');
   const [ready, setReady] = useState(false);
   const nameRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    setD(load(challengeId)); setPast([]); setFuture([]); setSelected(null); setTool('select'); setPendingFrom(null); setChecked(false); setHintsShown(0); setPhase('draw'); setReady(true);
+    setD(load(challengeId)); setPast([]); setFuture([]); setSelected(null); setTool('select'); setPendingFrom(null); setChecked(false); setHintsShown(0); setPhase('draw'); setView('code'); setReady(true);
   }, [challengeId]);
   useEffect(() => {
     if (!ready) return;
@@ -51,6 +54,7 @@ export default function PatternsAcademy() {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 6000); return () => clearTimeout(t); }, [toast]);
 
   const report = useMemo(() => validatePattern(d, challengeId, challenge.variants), [d, challengeId, challenge.variants]);
+  const seq = useMemo(() => buildSequence(d, challengeId), [d, challengeId]);
   const issues = useMemo(() => [...report.issues].sort((a, b) => ORDER[a.severity] - ORDER[b.severity]), [report]);
   const marks = useMemo(() => {
     const m = new Map<string, Severity>();
@@ -131,6 +135,17 @@ export default function PatternsAcademy() {
             <div className={s.row}><button className={s.btn} onClick={() => setPhase('draw')}>← Volver al diagrama</button></div>
             <div className={s.win}><b>🎉 Patrón {challenge.pattern} armado</b><p>{challenge.lesson}</p></div>
           </div>
+          <div className={s.row} role="tablist">
+            <button role="tab" aria-selected={view === 'code'} className={`${s.btn} ${view === 'code' ? x.seqTabOn : ''}`} onClick={() => setView('code')}>💻 Código</button>
+            <button role="tab" aria-selected={view === 'seq'} className={`${s.btn} ${view === 'seq' ? x.seqTabOn : ''}`} onClick={() => setView('seq')}>🔁 Diagrama de secuencia</button>
+          </div>
+          {view === 'seq' ? (
+            <div className={s.panel}>
+              <h3 className={s.h3}>🔁 Cómo funciona tu diseño en ejecución</h3>
+              <p className={s.muted}>Tu diagrama de clases muestra la <b>estructura</b>. Este diagrama de secuencia muestra el <b>comportamiento</b>: qué objetos se mandan mensajes y en qué orden. Se generó con los nombres de tus clases y métodos.</p>
+              {seq ? <SequenceView scenarios={seq} /> : <p>Completá las piezas del patrón en el diagrama para poder generar la secuencia.</p>}
+            </div>
+          ) : (<>
           <div className={x.twoCols}>
             <div className={x.codeCard}><h4>❌ Antes: el problema</h4><pre className={x.pre}>{challenge.badCode}</pre></div>
             <div className={x.codeCard}><h4>✅ Después: tu diseño en TypeScript</h4><pre className={x.pre}>{code}</pre></div>
@@ -139,6 +154,7 @@ export default function PatternsAcademy() {
             <div className={x.codeCard}><h4>➕ Agregar un caso nuevo</h4><p className={s.muted}>Con tu diseño, esto es todo lo que hay que escribir:</p><pre className={x.pre}>{challenge.extendDemo}</pre></div>
             <div className={x.codeCard}><h4>🤔 ¿Cuándo NO usarlo?</h4><p>{challenge.whenNot}</p></div>
           </div>
+          </>)}
         </div>
       ) : (
         <div className={s.grid}>

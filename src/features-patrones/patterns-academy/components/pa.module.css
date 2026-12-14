@@ -10,3 +10,19 @@
 .pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font-size:.8rem;max-height:46vh;margin:0}
 .roles{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.88rem}
 .sentence{background:var(--panel2);border-radius:8px;padding:8px 10px;font-size:.9rem}
+.seqWrap{display:grid;gap:8px}
+.seqTabs{display:flex;flex-wrap:wrap;gap:6px}.seqTabOn{outline:2px solid var(--accent)}
+.seqGrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}@media (max-width:900px){.seqGrid{grid-template-columns:1fr}}
+.seqScroll{overflow:auto;background:var(--panel2);border-radius:12px;padding:8px;max-height:70vh}
+.seqSide{background:var(--panel2);border-radius:12px;padding:10px;display:grid;gap:8px;position:sticky;top:8px}
+.seqWhy{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:.9rem}.seqWhy p{margin:6px 0 0}
+.seqHelp{font-size:.85rem}.seqHelp ul{margin:6px 0 0;padding-left:18px}
+.seqLife{stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 5}
+.seqBox{fill:var(--panel);stroke:var(--line);stroke-width:2}.seqActor{fill:rgba(56,189,248,.12);stroke:var(--shapeStroke)}.seqNew{stroke:var(--ok);stroke-dasharray:5 3}
+.seqName{fill:var(--text);font-weight:700;font-size:13px}.seqSub{fill:var(--muted);font-size:11px;font-family:ui-monospace,monospace}
+.seqMsg{color:var(--text)}.seqMsg line{stroke:currentColor;stroke-width:2}
+.seqRet{color:var(--muted)}.seqRet line{stroke-dasharray:6 4}
+.seqCreate{color:var(--ok)}.seqCreate line{stroke-dasharray:3 3}
+.seqCur{color:var(--accent)}.seqCur line{stroke-width:3.2}
+.seqLabel{fill:currentColor;font-size:12.5px;font-family:ui-monospace,monospace}
+.seqNum{fill:var(--muted);font-size:10px}

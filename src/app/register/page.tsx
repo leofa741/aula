@@ -110,17 +110,22 @@ export default function RegisterPage() {
 
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-slate-950 overflow-hidden p-4">
-      {/* Background ambiental (igual que en login) */}
-      <div className="absolute inset-0">
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl h-96 bg-gradient-to-r from-violet-500/20 via-fuchsia-500/20 to-cyan-500/20 opacity-40" style={{ filter: 'blur(150px)' }} />
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_80%)]" aria-hidden="true" />
+      
+      {/* ✨ Background ambiental: Liso, sólido y delicado */}
+      <div className="absolute inset-0 bg-slate-950">
+        {/* Resplandor superior muy sutil y elegante (sin grillas ni efectos pesados) */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-3xl h-[600px] bg-gradient-to-b from-indigo-500/10 via-purple-500/5 to-transparent blur-[120px]" />
+        {/* Toque de luz inferior apenas perceptible para dar profundidad sin saturar */}
+        <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-cyan-500/5 rounded-full blur-[120px]" />
       </div>
 
       <div className="relative z-10 w-full max-w-md animate-fadeInUp">
-        <div className={`absolute -inset-1 bg-gradient-to-r ${gradients.accent} rounded-3xl opacity-20 blur-xl`} aria-hidden="true" />
+        
+        {/* Glow exterior delicado y refinado */}
+        <div className={`absolute -inset-0.5 bg-gradient-to-r ${gradients.accent} rounded-3xl opacity-15 blur-2xl`} aria-hidden="true" />
 
-        <div className="relative bg-slate-900/80 backdrop-blur-xl rounded-2xl p-8 border border-white/10 shadow-2xl shadow-purple-900/30">
+        {/* Card principal con glassmorphism refinado */}
+        <div className="relative bg-slate-900/80 backdrop-blur-xl rounded-2xl p-8 border border-white/10 shadow-2xl shadow-black/40">
           
           {/* Logo */}
           <div className="flex justify-center mb-6">

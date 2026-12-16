@@ -9,6 +9,7 @@ import type { Report, Severity } from '../types';
 import CodeEditor from './CodeEditor';
 import { highlight } from '../highlight';
 import s from './csa.module.css';
+import Swal from 'sweetalert2';
 
 const KEY = (id: string) => `csharp-academy:v1:code:${id}`;
 const TRIES = (id: string) => `csharp-academy:v1:tries:${id}`;
@@ -62,10 +63,46 @@ export default function CSharpAcademy() {
     setReport(r); setDirty(false);
     const n = tries + 1; setTries(n); store.set(TRIES(id), String(n));
   };
-  const restaurar = () => {
-    if (code.trim() && code !== ch.starter && !window.confirm('Se va a borrar lo que escribiste y volver a la plantilla inicial. ¿Seguro?')) return;
-    setCode(ch.starter); setReport(null); setDirty(false);
-  };
+
+const restaurar = async () => {
+  // Si está vacío o es igual al starter, no pide confirmación
+  if (!code.trim() || code === ch.starter) {
+    setCode(ch.starter);
+    setReport(null);
+    setDirty(false);
+    return;
+  }
+
+  // Si hay cambios, pide confirmación con SweetAlert2
+  const result = await Swal.fire({
+    title: '¿Restaurar plantilla?',
+    text: 'Se va a borrar lo que escribiste y volver a la plantilla inicial.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#d33',
+    cancelButtonColor: '#3085d6',
+    confirmButtonText: 'Sí, restaurar',
+    cancelButtonText: 'Cancelar',
+    reverseButtons: true,
+  });
+
+  if (!result.isConfirmed) return;
+
+  setCode(ch.starter);
+  setReport(null);
+  setDirty(false);
+
+  // Opcional: toast de confirmación
+  Swal.fire({
+    title: 'Restaurado',
+    text: 'Se volvió a la plantilla inicial.',
+    icon: 'success',
+    toast: true,
+    position: 'top-end',
+    showConfirmButton: false,
+    timer: 1500,
+  });
+};
   const counts = report ? (['error', 'warning', 'tip'] as Severity[]).map((k) => [k, report.issues.filter((i) => i.severity === k).length] as const) : [];
   const idx = CS_CHALLENGES.findIndex((c) => c.id === id);
   const next = CS_CHALLENGES[idx + 1];

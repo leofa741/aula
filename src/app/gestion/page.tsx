@@ -9,7 +9,8 @@ import {
   FaUserGraduate, FaCalendarAlt, FaVideo, FaLightbulb, FaComments, FaEnvelope, FaTimes, FaInbox,
   FaSitemap, FaProjectDiagram, FaDatabase, FaTools, FaChartLine, // ✅ Agregado FaChartLine
   FaCalculator,
-  FaPuzzlePiece
+  FaPuzzlePiece,
+  FaCode
 } from 'react-icons/fa';
 import CoffeeModal from '../components/coffebutton/CoffeeModal';
 import CoffeeButton from '../components/coffebutton/CoffeeButton';
@@ -195,25 +196,25 @@ export default function PanelGestionPage() {
   const [hasMore, setHasMore] = useState(true);
 
   // 📊 Datos derivados del tracker
-const normalizedFilter = filterModule.trim().toLowerCase();
-const filteredTracker = trackerData.filter((v: any) =>
-  (v.moduleName || '').toLowerCase().includes(normalizedFilter)
-);
+  const normalizedFilter = filterModule.trim().toLowerCase();
+  const filteredTracker = trackerData.filter((v: any) =>
+    (v.moduleName || '').toLowerCase().includes(normalizedFilter)
+  );
 
-const moduleCounts = trackerData.reduce((acc: Record<string, number>, curr: any) => {
-  acc[curr.moduleName] = (acc[curr.moduleName] || 0) + 1;
-  return acc;
-}, {});
-const topModuleEntry = Object.entries(moduleCounts).sort((a, b) => b[1] - a[1])[0];
+  const moduleCounts = trackerData.reduce((acc: Record<string, number>, curr: any) => {
+    acc[curr.moduleName] = (acc[curr.moduleName] || 0) + 1;
+    return acc;
+  }, {});
+  const topModuleEntry = Object.entries(moduleCounts).sort((a, b) => b[1] - a[1])[0];
 
-const formatVisitDate = (d: string) =>
-  new Date(d).toLocaleString('es-AR', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: false,
-  });
+  const formatVisitDate = (d: string) =>
+    new Date(d).toLocaleString('es-AR', {
+      timeZone: 'America/Argentina/Buenos_Aires',
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: false,
+    });
 
-const closeTracker = () => { setShowTrackerModal(false); setFilterModule(''); };
+  const closeTracker = () => { setShowTrackerModal(false); setFilterModule(''); };
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -462,6 +463,15 @@ const closeTracker = () => { setShowTrackerModal(false); setFilterModule(''); };
       icon: <FaPuzzlePiece className="w-6 h-6" />,
       href: "/aprender-patrones",
       color: "from-orange-600 to-rose-600",
+      available: true,
+      roles: ["alumno", "profesor", "admin", "superadmin"]
+    },
+    {
+      title: "Aprender C# y POO",
+      description: "Escribe código C# en un editor, recibe correcciones con su porqué y aprende encapsulamiento, herencia, interfaces y polimorfismo.",
+      icon: <FaCode className="w-6 h-6" />,
+      href: "/aprender-csharp",
+      color: "from-violet-600 to-fuchsia-600",
       available: true,
       roles: ["alumno", "profesor", "admin", "superadmin"]
     },
@@ -756,186 +766,186 @@ const closeTracker = () => { setShowTrackerModal(false); setFilterModule(''); };
       )}
 
 
-    {/* 📊 MODAL DE REGISTRO DE ACTIVIDAD */}
-{showTrackerModal && (
-  <div
-    className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
-    onClick={closeTracker}
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="tracker-title"
-  >
-    <div
-      className="relative flex flex-col w-full sm:max-w-4xl h-[92dvh] sm:h-auto sm:max-h-[88vh] bg-slate-900 border border-slate-700/50 rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
-      onClick={(e) => e.stopPropagation()}
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-700/50 flex-shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center text-white flex-shrink-0">
-            <FaChartLine className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <h2 id="tracker-title" className="text-lg sm:text-xl font-bold text-white truncate">Registro de Actividad</h2>
-            <p className="text-xs text-slate-400 truncate">Módulos visitados por los alumnos</p>
-          </div>
-        </div>
-        <button
+      {/* 📊 MODAL DE REGISTRO DE ACTIVIDAD */}
+      {showTrackerModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
           onClick={closeTracker}
-          className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors flex-shrink-0"
-          aria-label="Cerrar"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tracker-title"
         >
-          <FaTimes className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* Estadísticas + filtro (fijos arriba) */}
-      <div className="px-4 sm:px-6 pt-4 pb-3 space-y-3 flex-shrink-0">
-        {trackerData.length > 0 && (
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-3 sm:p-4 flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400 flex-shrink-0">
-                <FaUsers className="w-4 h-4" />
+          <div
+            className="relative flex flex-col w-full sm:max-w-4xl h-[92dvh] sm:h-auto sm:max-h-[88vh] bg-slate-900 border border-slate-700/50 rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-700/50 flex-shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center text-white flex-shrink-0">
+                  <FaChartLine className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h2 id="tracker-title" className="text-lg sm:text-xl font-bold text-white truncate">Registro de Actividad</h2>
+                  <p className="text-xs text-slate-400 truncate">Módulos visitados por los alumnos</p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wide">Visitas cargadas</p>
-                <p className="text-lg sm:text-xl font-bold text-white">{trackerData.length}</p>
-              </div>
-            </div>
-            <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-3 sm:p-4 flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400 flex-shrink-0">
-                <FaChartLine className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wide">Más visitado</p>
-                <p className="text-sm sm:text-base font-bold text-white truncate" title={topModuleEntry?.[0]}>
-                  {topModuleEntry?.[0] || 'Sin datos'}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="Filtrar por módulo (ej: Diagrama, IDE)…"
-            value={filterModule}
-            onChange={(e) => setFilterModule(e.target.value)}
-            className="w-full bg-slate-950/60 border border-slate-700 rounded-lg pl-4 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
-          />
-          {filterModule && (
-            <button
-              onClick={() => setFilterModule('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-700/60"
-              aria-label="Limpiar filtro"
-            >
-              <FaTimes className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Contenido scrolleable */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pb-4">
-        {filteredTracker.length === 0 ? (
-          <div className="py-16 text-center text-slate-500">
-            <p className="text-sm">
-              {trackerData.length === 0
-                ? 'Todavía no hay registros de actividad.'
-                : <>No hay registros que coincidan con "{filterModule}"</>}
-            </p>
-            {filterModule && (
-              <button onClick={() => setFilterModule('')} className="text-indigo-400 hover:text-indigo-300 text-xs mt-2 underline">
-                Limpiar filtro
+              <button
+                onClick={closeTracker}
+                className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors flex-shrink-0"
+                aria-label="Cerrar"
+              >
+                <FaTimes className="w-5 h-5" />
               </button>
-            )}
-          </div>
-        ) : (
-          <>
-            {/* 📱 Móvil: tarjetas */}
-            <ul className="md:hidden space-y-2">
-              {filteredTracker.map((visit: any, idx: number) => (
-                <li key={visit._id || idx} className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/50">
-                  <p className="text-sm font-medium text-white break-all">{visit.userEmail}</p>
-                  <div className="flex items-center justify-between gap-2 mt-2">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 truncate max-w-[60%]">
-                      {visit.moduleName}
-                    </span>
-                    <span className="text-xs text-slate-400 whitespace-nowrap">{formatVisitDate(visit.visitedAt)}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-
-            {/* 🖥️ Escritorio: tabla */}
-            <div className="hidden md:block rounded-xl border border-slate-700/50 overflow-hidden">
-              <table className="w-full text-left text-sm text-slate-300">
-                <thead className="sticky top-0 bg-slate-800 z-10">
-                  <tr>
-                    <th className="px-5 py-3 font-semibold text-slate-200 uppercase tracking-wider text-xs">Correo del Alumno</th>
-                    <th className="px-5 py-3 font-semibold text-slate-200 uppercase tracking-wider text-xs">Módulo</th>
-                    <th className="px-5 py-3 font-semibold text-slate-200 uppercase tracking-wider text-xs text-right">Fecha y Hora</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-700/50">
-                  {filteredTracker.map((visit: any, idx: number) => (
-                    <tr key={visit._id || idx} className="hover:bg-slate-800/60 transition-colors">
-                      <td className="px-5 py-3 font-medium text-white truncate max-w-[260px]" title={visit.userEmail}>
-                        {visit.userEmail}
-                      </td>
-                      <td className="px-5 py-3">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 whitespace-nowrap">
-                          {visit.moduleName}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 text-slate-400 text-right whitespace-nowrap">
-                        {formatVisitDate(visit.visitedAt)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
-          </>
-        )}
 
-        {hasMore && trackerData.length > 0 && (
-          <div className="pt-4 text-center">
-            <button
-              onClick={() => loadTrackerData(false)}
-              disabled={isLoadingTracker}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isLoadingTracker ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="animate-spin rounded-full h-4 w-4 border-2 border-transparent border-t-white" />
-                  Cargando...
-                </span>
-              ) : 'Cargar más registros'}
-            </button>
+            {/* Estadísticas + filtro (fijos arriba) */}
+            <div className="px-4 sm:px-6 pt-4 pb-3 space-y-3 flex-shrink-0">
+              {trackerData.length > 0 && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-3 sm:p-4 flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400 flex-shrink-0">
+                      <FaUsers className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wide">Visitas cargadas</p>
+                      <p className="text-lg sm:text-xl font-bold text-white">{trackerData.length}</p>
+                    </div>
+                  </div>
+                  <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-3 sm:p-4 flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400 flex-shrink-0">
+                      <FaChartLine className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wide">Más visitado</p>
+                      <p className="text-sm sm:text-base font-bold text-white truncate" title={topModuleEntry?.[0]}>
+                        {topModuleEntry?.[0] || 'Sin datos'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Filtrar por módulo (ej: Diagrama, IDE)…"
+                  value={filterModule}
+                  onChange={(e) => setFilterModule(e.target.value)}
+                  className="w-full bg-slate-950/60 border border-slate-700 rounded-lg pl-4 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                />
+                {filterModule && (
+                  <button
+                    onClick={() => setFilterModule('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-700/60"
+                    aria-label="Limpiar filtro"
+                  >
+                    <FaTimes className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Contenido scrolleable */}
+            <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pb-4">
+              {filteredTracker.length === 0 ? (
+                <div className="py-16 text-center text-slate-500">
+                  <p className="text-sm">
+                    {trackerData.length === 0
+                      ? 'Todavía no hay registros de actividad.'
+                      : <>No hay registros que coincidan con "{filterModule}"</>}
+                  </p>
+                  {filterModule && (
+                    <button onClick={() => setFilterModule('')} className="text-indigo-400 hover:text-indigo-300 text-xs mt-2 underline">
+                      Limpiar filtro
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* 📱 Móvil: tarjetas */}
+                  <ul className="md:hidden space-y-2">
+                    {filteredTracker.map((visit: any, idx: number) => (
+                      <li key={visit._id || idx} className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/50">
+                        <p className="text-sm font-medium text-white break-all">{visit.userEmail}</p>
+                        <div className="flex items-center justify-between gap-2 mt-2">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 truncate max-w-[60%]">
+                            {visit.moduleName}
+                          </span>
+                          <span className="text-xs text-slate-400 whitespace-nowrap">{formatVisitDate(visit.visitedAt)}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* 🖥️ Escritorio: tabla */}
+                  <div className="hidden md:block rounded-xl border border-slate-700/50 overflow-hidden">
+                    <table className="w-full text-left text-sm text-slate-300">
+                      <thead className="sticky top-0 bg-slate-800 z-10">
+                        <tr>
+                          <th className="px-5 py-3 font-semibold text-slate-200 uppercase tracking-wider text-xs">Correo del Alumno</th>
+                          <th className="px-5 py-3 font-semibold text-slate-200 uppercase tracking-wider text-xs">Módulo</th>
+                          <th className="px-5 py-3 font-semibold text-slate-200 uppercase tracking-wider text-xs text-right">Fecha y Hora</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-700/50">
+                        {filteredTracker.map((visit: any, idx: number) => (
+                          <tr key={visit._id || idx} className="hover:bg-slate-800/60 transition-colors">
+                            <td className="px-5 py-3 font-medium text-white truncate max-w-[260px]" title={visit.userEmail}>
+                              {visit.userEmail}
+                            </td>
+                            <td className="px-5 py-3">
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 whitespace-nowrap">
+                                {visit.moduleName}
+                              </span>
+                            </td>
+                            <td className="px-5 py-3 text-slate-400 text-right whitespace-nowrap">
+                              {formatVisitDate(visit.visitedAt)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+
+              {hasMore && trackerData.length > 0 && (
+                <div className="pt-4 text-center">
+                  <button
+                    onClick={() => loadTrackerData(false)}
+                    disabled={isLoadingTracker}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isLoadingTracker ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <span className="animate-spin rounded-full h-4 w-4 border-2 border-transparent border-t-white" />
+                        Cargando...
+                      </span>
+                    ) : 'Cargar más registros'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Pie (ahora DENTRO de la tarjeta) */}
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-t border-slate-700/50 bg-slate-900 text-xs text-slate-500 flex-shrink-0">
+              <span>Mostrando {filteredTracker.length} de {trackerData.length} registros</span>
+              <button onClick={closeTracker} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors">
+                Cerrar
+              </button>
+            </div>
           </div>
-        )}
-      </div>
-
-      {/* Pie (ahora DENTRO de la tarjeta) */}
-      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-t border-slate-700/50 bg-slate-900 text-xs text-slate-500 flex-shrink-0">
-        <span>Mostrando {filteredTracker.length} de {trackerData.length} registros</span>
-        <button onClick={closeTracker} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors">
-          Cerrar
-        </button>
-      </div>
-    </div>
-  </div>
-)}
-      
+        </div>
+      )}
 
 
-<CoffeeModal
-  isOpen={showCoffeeModal}
-  onClose={() => setShowCoffeeModal(false)}
-  alias="jorge.edu.mar17"
-/>
+
+      <CoffeeModal
+        isOpen={showCoffeeModal}
+        onClose={() => setShowCoffeeModal(false)}
+        alias="jorge.edu.mar17"
+      />
     </div >
   );
 }

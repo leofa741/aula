@@ -9,6 +9,12 @@ import StudentNote from '@/app/models/StudentNote';
 
 
 export async function GET(req: NextRequest) {
+   const session = await getServerSession(authOptions);
+  
+    if (!session || !["admin", "superadmin"].includes(session.user.role)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+  
   try {
     await connectDB();
     const { searchParams } = new URL(req.url);

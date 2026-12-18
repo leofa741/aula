@@ -1,14 +1,30 @@
 // components/editor-flujo/codegen.ts
 // Convierte el grafo (nodos + conexiones) en código estructurado.
 
-
 export type Lang = 'c' | 'java' | 'python' | 'javascript';
 
 export interface GNode { id: string; type?: string; data: any }
 export interface GEdge { id: string; source: string; target: string; sourceHandle?: string | null }
 
-type Line = { t: 'line'; kind: string; raw: string; tag?: string };
-type Stmt =
+
+export const LANG_EXT: Record<Lang, string> = { c: 'c', java: 'java', python: 'py', javascript: 'js' };
+export const VTYPES = ['int', 'float', 'double', 'char', 'String'];
+
+// Una instrucción simple del diagrama
+export type Line = {
+  t: 'line';
+  kind: 'process' | 'read' | 'assign' | 'output';
+  raw: string;        // process / output: texto escrito por el usuario
+  tag?: string;       // 'init' | 'update' (para detectar el for)
+  name?: string;      // read / assign: nombre de la variable
+  vtype?: string;     // read / assign: tipo
+  value?: string;     // assign: valor
+  fmt?: string;       // output: d | f | s | c
+  nl?: boolean;       // output: salto de línea
+  declare?: boolean;  // assign: se declara en este mismo lugar
+};
+
+export type Stmt =
   | Line
   | { t: 'if'; cond: string; then: Stmt[]; else: Stmt[] }
   | { t: 'while'; cond: string; body: Stmt[] }
@@ -16,25 +32,31 @@ type Stmt =
   | { t: 'for'; init: string; cond: string; update: string; body: Stmt[] }
   | { t: 'switch'; expr: string; cases: { label: string; body: Stmt[] }[]; def?: Stmt[] };
 
-export const LANG_EXT: Record<Lang, string> = { c: 'c', java: 'java', python: 'py', javascript: 'js' };
-
 /* ───────────── Helpers de traducción ───────────── */
 
 const TYPES = /^(int|float|double|char|long|String|boolean)\s+/;
 
-const toPy = (s: string) =>
+// Aplica una transformación solo fuera de los textos entre comillas
+const outsideStrings = (s: string, f: (x: string) => string) =>
   s
-    .replace(/&&/g, ' and ')
-    .replace(/\|\|/g, ' or ')
-    .replace(/!(?!=)/g, 'not ')
-    .replace(/\btrue\b/g, 'True')
-    .replace(/\bfalse\b/g, 'False')
-    .replace(/\b(\w+)\+\+/g, '$1 += 1')
-    .replace(/\b(\w+)--/g, '$1 -= 1')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
+    .split(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/)
+    .map((part, i) => (i % 2 ? part : f(part)))
+    .join('');
 
-// Sentencia sin ';' adaptada al lenguaje
+const toPy = (s: string) =>
+  outsideStrings(s, (x) =>
+    x
+      .replace(/&&/g, ' and ')
+      .replace(/\|\|/g, ' or ')
+      .replace(/!(?!=)/g, 'not ')
+      .replace(/\btrue\b/g, 'True')
+      .replace(/\bfalse\b/g, 'False')
+      .replace(/\b(\w+)\+\+/g, '$1 += 1')
+      .replace(/\b(\w+)--/g, '$1 -= 1')
+      .replace(/\s{2,}/g, ' ')
+  ).trim();
+
+// Sentencia sin ';' adaptada al lenguaje (para proceso, init y update del for)
 function conv(raw: string, L: Lang) {
   let s = raw.trim().replace(/;$/, '');
   const m = s.match(TYPES);
@@ -46,44 +68,77 @@ function conv(raw: string, L: Lang) {
   return s;
 }
 
+function readText(s: Line, L: Lang): string {
+  const n = s.name || 'x';
+  const t = s.vtype || 'int';
+  if (L === 'c') {
+    const f: Record<string, string> = { int: '"%d", &', float: '"%f", &', double: '"%lf", &', char: '" %c", &' };
+    return f[t] ? `scanf(${f[t]}${n});` : `scanf("%99s", ${n});`;
+  }
+  if (L === 'java') {
+    const m: Record<string, string> = {
+      int: 'sc.nextInt()', float: 'sc.nextFloat()', double: 'sc.nextDouble()', char: 'sc.next().charAt(0)', String: 'sc.next()',
+    };
+    return `${n} = ${m[t] ?? 'sc.next()'};`;
+  }
+  if (L === 'python') {
+    const m: Record<string, string> = {
+      int: 'int(input())', float: 'float(input())', double: 'float(input())', char: 'input()[:1]', String: 'input()',
+    };
+    return `${n} = ${m[t] ?? 'input()'}`;
+  }
+  const m: Record<string, string> = {
+    int: `parseInt(prompt("${n}"))`, float: `parseFloat(prompt("${n}"))`, double: `parseFloat(prompt("${n}"))`,
+    char: `prompt("${n}")[0]`, String: `prompt("${n}")`,
+  };
+  return `${n} = ${m[t] ?? `prompt("${n}")`};`;
+}
+
+function assignText(s: Line, L: Lang): string {
+  const n = s.name || 'x';
+  const t = s.vtype || 'int';
+  const v = (s.value ?? '').trim();
+  if (L === 'python') return v ? `${n} = ${toPy(v)}` : '';
+  if (L === 'javascript') return s.declare ? `let ${n}${v ? ` = ${v}` : ''};` : v ? `${n} = ${v};` : '';
+  if (L === 'java') return s.declare ? `${t} ${n}${v ? ` = ${v}` : ''};` : v ? `${n} = ${v};` : '';
+  // C
+  if (t === 'String') {
+    if (s.declare) return `char ${n}[100]${v ? ` = ${v}` : ''};`;
+    return v ? `strcpy(${n}, ${v});` : '';
+  }
+  return s.declare ? `${t} ${n}${v ? ` = ${v}` : ''};` : v ? `${n} = ${v};` : '';
+}
+
+function outText(s: Line, L: Lang): string {
+  const e = (s.raw || '""').replace(/;$/, '');
+  const nl = s.nl !== false;
+  const semi = L === 'python' ? '' : ';';
+  // Si el usuario ya escribió la instrucción completa, se respeta
+  if (/^(printf|System\.|print\(|console\.)/.test(e)) return e + semi;
+  const isStr = /^".*"$/.test(e);
+  const fmt = ({ d: '%d', f: '%f', s: '%s', c: '%c' } as Record<string, string>)[s.fmt || 'd'] ?? '%d';
+  if (L === 'c') {
+    if (isStr) return `printf(${nl ? e.slice(0, -1) + '\\n"' : e});`;
+    return `printf("${fmt}${nl ? '\\n' : ''}", ${e});`;
+  }
+  if (L === 'java') return nl ? `System.out.println(${e});` : `System.out.print(${e});`;
+  if (L === 'python') return `print(${toPy(e)}${nl ? '' : ', end=""'})`;
+  return nl ? `console.log(${e});` : `process.stdout.write(String(${e}));`;
+}
+
 function lineText(s: Line, L: Lang): string[] {
   const semi = L === 'python' ? '' : ';';
-  const raw = s.raw;
-
-  if (s.kind === 'input') {
-    const v = raw || 'x';
-    if (L === 'c') return [`scanf("%d", &${v});`];
-    if (L === 'java') return [`${v} = sc.nextInt();`];
-    if (L === 'python') return [`${v} = int(input())`];
-    return [`${v} = parseInt(prompt("${v}"));`];
+  switch (s.kind) {
+    case 'read': return [readText(s, L)];
+    case 'assign': { const t = assignText(s, L); return t ? [t] : []; }
+    case 'output': return [outText(s, L)];
+    default:
+      return s.raw
+        .split(';')
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .map((x) => conv(x, L) + semi);
   }
-
-  if (s.kind === 'output') {
-    const e = (raw || '""').replace(/;$/, '');
-    // Si el usuario ya escribió la instrucción completa, se respeta
-    if (/^(printf|System\.|print\(|console\.)/.test(e)) return [e + semi];
-    const isStr = /^".*"$/.test(e);
-    if (L === 'c') return [isStr ? `printf(${e.slice(0, -1)}\\n");` : `printf("%d\\n", ${e});`];
-    if (L === 'java') return [`System.out.println(${e});`];
-    if (L === 'python') return [`print(${toPy(e)})`];
-    return [`console.log(${e});`];
-  }
-
-    // ✅ Si es documento, lo renderizamos como comentario o salida especial
-  if (s.tag === 'document') {
-    const doc = raw || 'documento';
-    if (L === 'python') return [`# 📄 Generar documento: ${doc}`];
-    if (L === 'javascript') return [`// 📄 Generar documento: ${doc}`];
-    return [`/* 📄 Generar documento: ${doc} */`];
-  }
-
-
-  // proceso: permite varias sentencias separadas por ';'
-  return raw
-    .split(';')
-    .map((x) => x.trim())
-    .filter(Boolean)
-    .map((x) => conv(x, L) + semi);
 }
 
 /* ───────────── Render del árbol a texto ───────────── */
@@ -122,12 +177,7 @@ function render(stmts: Stmt[], L: Lang, ind: number): string[] {
 
       case 'dowhile':
         if (py) {
-          o.push(
-            `${p}while True:`,
-            ...blk(s.body, ind + 1),
-            `${p}    if not (${toPy(s.cond)}):`,
-            `${p}        break`
-          );
+          o.push(`${p}while True:`, ...blk(s.body, ind + 1), `${p}    if not (${toPy(s.cond)}):`, `${p}        break`);
         } else {
           o.push(`${p}do {`, ...render(s.body, L, ind + 1), `${p}} while (${s.cond});`);
         }
@@ -173,6 +223,105 @@ function render(stmts: Stmt[], L: Lang, ind: number): string[] {
   return o;
 }
 
+/* ───────────── Declaración de variables ───────────── */
+
+// Decide qué variables se declaran "en el lugar" (asignaciones del nivel principal)
+// y cuáles arriba de todo (leídas por teclado, asignadas dentro de ciclos, etc.)
+function planDeclarations(body: Stmt[]) {
+  const seen = new Set<string>();
+  const implicit = new Set<string>();
+  const top = new Map<string, string>();
+  let usesString = false;
+  let usesInput = false;
+
+  const scanRaw = (raw: string) =>
+    raw.split(';').forEach((part) => {
+      const m = part.trim().match(/^(?:(int|float|double|char|long|String|boolean)\s+)?([A-Za-z_]\w*)\s*=(?!=)/);
+      if (!m) return;
+      if (m[1]) { seen.add(m[2]); return; }
+      if (!seen.has(m[2])) { seen.add(m[2]); implicit.add(m[2]); top.set(m[2], 'int'); }
+    });
+
+  const mark = (s: Line, inlineOk: boolean) => {
+    const n = s.name || 'x';
+    const t = s.vtype || 'int';
+    if (t === 'String') usesString = true;
+    if (!seen.has(n)) {
+      seen.add(n);
+      if (inlineOk) s.declare = true;
+      else top.set(n, t);
+    } else if (implicit.has(n)) {
+      top.set(n, t);
+      implicit.delete(n);
+    }
+  };
+
+  const visit = (ss: Stmt[], depth: number) =>
+    ss.forEach((s) => {
+      switch (s.t) {
+        case 'line':
+          if (s.kind === 'read') { usesInput = true; mark(s, false); }
+          else if (s.kind === 'assign') mark(s, depth === 0);
+          else if (s.kind === 'process') scanRaw(s.raw);
+          break;
+        case 'if': visit(s.then, depth + 1); visit(s.else, depth + 1); break;
+        case 'while': case 'dowhile': visit(s.body, depth + 1); break;
+        case 'for': scanRaw(s.init); scanRaw(s.update); visit(s.body, depth + 1); break;
+        case 'switch': s.cases.forEach((c) => visit(c.body, depth + 1)); visit(s.def ?? [], depth + 1); break;
+      }
+    });
+  visit(body, 0);
+  return { top, usesString, usesInput };
+}
+
+const JAVA_DEF: Record<string, string> = { int: '0', float: '0f', double: '0.0', char: "'\\0'", String: '""' };
+
+function declLines(top: Map<string, string>, L: Lang, ind: number): string[] {
+  const p = '    '.repeat(ind);
+  if (!top.size || L === 'python') return [];
+  if (L === 'javascript') return [`${p}let ${[...top.keys()].join(', ')};`];
+  const byType = new Map<string, string[]>();
+  top.forEach((t, n) => {
+    if (!byType.has(t)) byType.set(t, []);
+    byType.get(t)!.push(n);
+  });
+  const out: string[] = [];
+  byType.forEach((names, t) => {
+    if (L === 'c' && t === 'String') names.forEach((n) => out.push(`${p}char ${n}[100];`));
+    else if (L === 'java') out.push(`${p}${t} ${names.map((n) => `${n} = ${JAVA_DEF[t] ?? '0'}`).join(', ')};`);
+    else out.push(`${p}${t} ${names.join(', ')};`);
+  });
+  return out;
+}
+
+/* ───────────── Nodo → instrucción ───────────── */
+
+// Tipos de nodo que representan una instrucción simple
+const LINE_TYPES = new Set(['process', 'variable', 'entrada', 'salida', 'documento']);
+
+function nodeToLine(n: GNode): Line {
+  const d = n.data ?? {};
+  const label = String(d.label ?? '').trim();
+  const name = String(d.name ?? '').trim() || 'x';
+  const vtype = String(d.vtype ?? 'int');
+  const value = String(d.value ?? '').trim();
+
+  switch (n.type) {
+    case 'variable':
+      return { t: 'line', kind: 'assign', raw: '', name, vtype, value };
+    case 'entrada': {
+      const mode = d.mode ?? 'teclado';
+      if (mode === 'valor') return { t: 'line', kind: 'assign', raw: '', name, vtype, value };
+      if (mode === 'libre') return { t: 'line', kind: 'process', raw: label };
+      return { t: 'line', kind: 'read', raw: '', name, vtype };
+    }
+    case 'salida':
+    case 'documento':
+      return { t: 'line', kind: 'output', raw: label, fmt: d.fmt ?? 'd', nl: d.nl !== false };
+    default:
+      return { t: 'line', kind: 'process', raw: label, tag: d.tag };
+  }
+}
 
 /* ───────────── Generador principal ───────────── */
 
@@ -272,6 +421,24 @@ export function generateCode(nodes: GNode[], edges: GEdge[], lang: Lang) {
       if (!n) break;
       const label = String(n.data?.label ?? '').trim();
 
+      if (LINE_TYPES.has(n.type ?? '')) {
+        // ¿Es el inicio de un DO-WHILE? (una decisión vuelve a este nodo)
+        const dw = (backIn.get(cur) ?? []).find((e) => byId.get(e.source)?.type === 'decision');
+        if (dw && !handled.has(cur)) {
+          handled.add(cur);
+          const d = byId.get(dw.source)!;
+          const dl = String(d.data?.label ?? '').trim() || 'true';
+          const body = walk(cur, new Set([...stop, d.id]));
+          const exit = (out.get(d.id) ?? []).find((e) => e.id !== dw.id)?.target;
+          res.push({ t: 'dowhile', cond: dw.sourceHandle === 'no' ? `!(${dl})` : dl, body });
+          cur = exit;
+          continue;
+        }
+        res.push(nodeToLine(n));
+        cur = nextOf(cur);
+        continue;
+      }
+
       switch (n.type) {
         case 'start':
           cur = nextOf(cur);
@@ -279,34 +446,6 @@ export function generateCode(nodes: GNode[], edges: GEdge[], lang: Lang) {
 
         case 'end':
           return res;
-
-        case 'process':
-        case 'input':
-        case 'output': {
-          // ¿Es el inicio de un DO-WHILE? (una decisión vuelve a este nodo)
-          const dw = (backIn.get(cur) ?? []).find((e) => byId.get(e.source)?.type === 'decision');
-          if (dw && !handled.has(cur)) {
-            handled.add(cur);
-            const d = byId.get(dw.source)!;
-            const dl = String(d.data?.label ?? '').trim() || 'true';
-            const body = walk(cur, new Set([...stop, d.id]));
-            const exit = (out.get(d.id) ?? []).find((e) => e.id !== dw.id)?.target;
-            res.push({ t: 'dowhile', cond: dw.sourceHandle === 'no' ? `!(${dl})` : dl, body });
-            cur = exit;
-            break;
-          }
-          res.push({ t: 'line', kind: n.type!, raw: label, tag: n.data?.tag });
-          cur = nextOf(cur);
-          break;
-        }
-        // ✅ NUEVO: Nodo Documento
-        case 'document': {
-          // En la mayoría de lenguajes, un "documento" se traduce como una salida especial
-          // o como un comentario. Lo tratamos como output pero con marca especial.
-          res.push({ t: 'line', kind: 'output', raw: label, tag: 'document' });
-          cur = nextOf(cur);
-          break;
-        }
 
         case 'decision': {
           const yes = nextOf(cur, 'yes');
@@ -374,49 +513,22 @@ export function generateCode(nodes: GNode[], edges: GEdge[], lang: Lang) {
   const loose = nodes.filter((n) => !reachable.has(n.id)).length;
   if (loose) warnings.push(`${loose} nodo(s) no están conectados al Inicio y se ignoran.`);
 
-  // 3) Declaración automática de variables (tipo int)
-  const implicit = new Set<string>();
-  const declared = new Set<string>();
-  let usesInput = false;
-  const scan = (raw: string) => {
-    const m = raw.trim().match(/^(?:(int|float|double|char|long|String|boolean)\s+)?([A-Za-z_]\w*)\s*=(?!=)/);
-    if (m) (m[1] ? declared : implicit).add(m[2]);
-  };
-  const collect = (ss: Stmt[]) =>
-    ss.forEach((s) => {
-      switch (s.t) {
-        case 'line':
-          if (s.kind === 'input') { usesInput = true; implicit.add(s.raw || 'x'); }
-          else if (s.kind === 'process') s.raw.split(';').forEach(scan);
-          break;
-        case 'if': collect(s.then); collect(s.else); break;
-        case 'while': case 'dowhile': collect(s.body); break;
-        case 'for': scan(s.init); scan(s.update); collect(s.body); break;
-        case 'switch': s.cases.forEach((c) => collect(c.body)); collect(s.def ?? []); break;
-      }
-    });
-  collect(body);
-  const vars = [...implicit].filter((v) => !declared.has(v));
+  // 3) Declaración de variables
+  const { top, usesString, usesInput } = planDeclarations(body);
 
   // 4) Armar el programa completo
   const lines: string[] = [];
-  const decl = (ind: number) => {
-    const p = '    '.repeat(ind);
-    if (!vars.length) return [];
-    if (lang === 'c' || lang === 'java') return [`${p}int ${vars.join(', ')};`];
-    if (lang === 'javascript') return [`${p}let ${vars.join(', ')};`];
-    return [];
-  };
-
   if (lang === 'c') {
-    lines.push('#include <stdio.h>', '', 'int main() {', ...decl(1), ...render(body, lang, 1), '    return 0;', '}');
+    lines.push('#include <stdio.h>');
+    if (usesString) lines.push('#include <string.h>');
+    lines.push('', 'int main() {', ...declLines(top, lang, 1), ...render(body, lang, 1), '    return 0;', '}');
   } else if (lang === 'java') {
     if (usesInput) lines.push('import java.util.Scanner;', '');
     lines.push('public class Main {', '    public static void main(String[] args) {');
     if (usesInput) lines.push('        Scanner sc = new Scanner(System.in);');
-    lines.push(...decl(2), ...render(body, lang, 2), '    }', '}');
+    lines.push(...declLines(top, lang, 2), ...render(body, lang, 2), '    }', '}');
   } else {
-    lines.push(...decl(0), ...render(body, lang, 0));
+    lines.push(...declLines(top, lang, 0), ...render(body, lang, 0));
   }
 
   return { code: lines.join('\n'), warnings };

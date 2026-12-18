@@ -2,8 +2,7 @@
 import FlowEditor from "../components/editor-flujo/FlowEditor";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/lib/auth"; // ⚠️ Ajusta esta ruta si tu archivo de configuración de next-auth está en otro lugar
-
+import { authOptions } from "@/app/lib/auth"; 
 // Altura de tu nav en píxeles (ajustala hasta que quede justo)
 const NAV_H = 110;
 

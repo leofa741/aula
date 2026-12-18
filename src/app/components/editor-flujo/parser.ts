@@ -1,0 +1,469 @@
+// components/editor-flujo/parser.ts
+// Lee código estilo C (C, C++, Java, JavaScript) y lo convierte en el árbol de instrucciones
+// que usan el generador de código y el armado automático del diagrama.
+
+import type { Line, Stmt } from './codegen';
+
+/* ───────────── Utilidades de texto ───────────── */
+
+function skipQuoted(s: string, i: number): number {
+  const q = s[i];
+  i++;
+  while (i < s.length && s[i] !== q) {
+    if (s[i] === '\\') i++;
+    i++;
+  }
+  return i; // índice de la comilla de cierre
+}
+
+function matchClose(s: string, open: number): number {
+  const o = s[open];
+  const c = o === '(' ? ')' : o === '{' ? '}' : ']';
+  let d = 0;
+  for (let i = open; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '"' || ch === "'") { i = skipQuoted(s, i); continue; }
+    if (ch === o) d++;
+    else if (ch === c) { d--; if (d === 0) return i; }
+  }
+  return -1;
+}
+
+function splitTop(s: string, sep: string): string[] {
+  const out: string[] = [];
+  let d = 0;
+  let cur = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '"' || ch === "'") {
+      const j = skipQuoted(s, i);
+      cur += s.slice(i, j + 1);
+      i = j;
+      continue;
+    }
+    if ('([{'.includes(ch)) d++;
+    if (')]}'.includes(ch)) d--;
+    if (d === 0 && s.startsWith(sep, i)) {
+      out.push(cur);
+      cur = '';
+      i += sep.length - 1;
+      continue;
+    }
+    cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
+function stripComments(src: string): string {
+  let out = '';
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    const n = src[i + 1];
+    if (c === '"' || c === "'") {
+      const j = skipQuoted(src, i);
+      out += src.slice(i, j + 1);
+      i = j;
+      continue;
+    }
+    if (c === '/' && n === '/') {
+      while (i < src.length && src[i] !== '\n') i++;
+      out += '\n';
+      continue;
+    }
+    if (c === '/' && n === '*') {
+      const e = src.indexOf('*/', i + 2);
+      i = e < 0 ? src.length : e + 1;
+      out += ' ';
+      continue;
+    }
+    out += c;
+  }
+  return out;
+}
+
+/* ───────────── Tipos ───────────── */
+
+const normType = (t: string): string | null => {
+  const k = t.toLowerCase().replace(/\s+/g, ' ');
+  if (['int', 'long', 'long long', 'short', 'size_t', 'integer'].includes(k)) return 'int';
+  if (k === 'float') return 'float';
+  if (k === 'double') return 'double';
+  if (k === 'char') return 'char';
+  if (k === 'string') return 'String';
+  return null;
+};
+
+const guessType = (v: string) =>
+  /^-?\d+$/.test(v) ? 'int' : /^-?\d*\.\d+f?$/.test(v) ? 'double' : /^".*"$/.test(v) ? 'String' : /^'.*'$/.test(v) ? 'char' : 'int';
+
+const specType = (spec: string): string | undefined =>
+  ({ d: 'int', i: 'int', u: 'int', f: 'float', lf: 'double', c: 'char', s: 'String' } as Record<string, string>)[spec];
+
+/* ───────────── Parser ───────────── */
+
+class Parser {
+  s: string;
+  i = 0;
+  sw = 0; // profundidad de switch (para ignorar los break)
+  warnings: string[];
+  types = new Map<string, string>(); // tipo de cada variable declarada
+
+  constructor(s: string, warnings: string[]) {
+    this.s = s;
+    this.warnings = warnings;
+  }
+
+  ws() {
+    while (this.i < this.s.length && /\s/.test(this.s[this.i])) this.i++;
+  }
+
+  word(): string {
+    const re = /[A-Za-z_]\w*/y;
+    re.lastIndex = this.i;
+    const m = re.exec(this.s);
+    return m ? m[0] : '';
+  }
+
+  nextIs(w: string, ch: string) {
+    let j = this.i + w.length;
+    while (j < this.s.length && /\s/.test(this.s[j])) j++;
+    return this.s[j] === ch;
+  }
+
+  paren(): string {
+    this.ws();
+    if (this.s[this.i] !== '(') return '';
+    const e = matchClose(this.s, this.i);
+    if (e < 0) {
+      const r = this.s.slice(this.i + 1);
+      this.i = this.s.length;
+      return r;
+    }
+    const inner = this.s.slice(this.i + 1, e);
+    this.i = e + 1;
+    return inner;
+  }
+
+  readStmt(): string {
+    let d = 0;
+    const st = this.i;
+    for (; this.i < this.s.length; this.i++) {
+      const ch = this.s[this.i];
+      if (ch === '"' || ch === "'") { this.i = skipQuoted(this.s, this.i); continue; }
+      if ('([{'.includes(ch)) d++;
+      else if (')]}'.includes(ch)) { if (d === 0) break; d--; }
+      else if (ch === ';' && d === 0) {
+        const t = this.s.slice(st, this.i);
+        this.i++;
+        return t;
+      }
+    }
+    return this.s.slice(st, this.i);
+  }
+
+  readUntil(ch: string): string {
+    const st = this.i;
+    for (; this.i < this.s.length; this.i++) {
+      const c = this.s[this.i];
+      if (c === '"' || c === "'") { this.i = skipQuoted(this.s, this.i); continue; }
+      if (c === ch) break;
+    }
+    const r = this.s.slice(st, this.i);
+    if (this.s[this.i] === ch) this.i++;
+    return r;
+  }
+
+  block(stopAtCase = false): Stmt[] {
+    const out: Stmt[] = [];
+    for (;;) {
+      this.ws();
+      if (this.i >= this.s.length) break;
+      const c = this.s[this.i];
+      if (c === '}') break;
+      if (c === ';') { this.i++; continue; }
+      if (c === '{') {
+        this.i++;
+        out.push(...this.block());
+        this.ws();
+        if (this.s[this.i] === '}') this.i++;
+        continue;
+      }
+      const w = this.word();
+      if (stopAtCase && (w === 'case' || w === 'default')) break;
+      const before = this.i;
+      out.push(...this.statement(w));
+      if (this.i === before) this.i++; // seguro contra bucles infinitos
+    }
+    return out;
+  }
+
+  body(): Stmt[] {
+    this.ws();
+    if (this.s[this.i] === '{') {
+      this.i++;
+      const b = this.block();
+      this.ws();
+      if (this.s[this.i] === '}') this.i++;
+      return b;
+    }
+    if (this.i >= this.s.length) return [];
+    const before = this.i;
+    const r = this.statement(this.word());
+    if (this.i === before) this.i++;
+    return r;
+  }
+
+  recordInit(init: string) {
+    const m = init.trim().match(/^(?:const\s+)?(int|long|short|float|double|char)\s+(\w+)/);
+    if (m) this.types.set(m[2], normType(m[1]) ?? 'int');
+  }
+
+  cleanInit(init: string): string {
+    const t = init.trim();
+    const m = t.match(/^(?:let|const|var)\s+(\w+)\s*=\s*([\s\S]+)$/);
+    return m ? `${guessType(m[2].trim())} ${m[1]} = ${m[2].trim()}` : t;
+  }
+
+  statement(w: string): Stmt[] {
+    if (w === 'for' && this.nextIs(w, '(')) {
+      this.i += 3;
+      const p = this.paren();
+      const parts = splitTop(p, ';');
+      const bodyStmts = this.body();
+      if (parts.length < 3) {
+        this.warnings.push('Un for-each no se puede dibujar tal cual; se mostró como un proceso.');
+        return [{ t: 'line', kind: 'process', raw: `for (${p.trim()})` }, ...bodyStmts];
+      }
+      const init = this.cleanInit(parts[0]);
+      this.recordInit(init);
+      return [{ t: 'for', init, cond: parts[1].trim() || 'true', update: parts[2].trim(), body: bodyStmts }];
+    }
+
+    if (w === 'while' && this.nextIs(w, '(')) {
+      this.i += 5;
+      const cond = this.paren().trim();
+      return [{ t: 'while', cond: cond || 'true', body: this.body() }];
+    }
+
+    if (w === 'do') {
+      this.i += 2;
+      const b = this.body();
+      this.ws();
+      if (this.word() === 'while') {
+        this.i += 5;
+        const cond = this.paren().trim();
+        this.ws();
+        if (this.s[this.i] === ';') this.i++;
+        return [{ t: 'dowhile', cond: cond || 'true', body: b }];
+      }
+      this.warnings.push('Se encontró un "do" sin su "while".');
+      return b;
+    }
+
+    if (w === 'if' && this.nextIs(w, '(')) {
+      this.i += 2;
+      const cond = this.paren().trim();
+      const then = this.body();
+      this.ws();
+      let els: Stmt[] = [];
+      if (this.word() === 'else') {
+        this.i += 4;
+        els = this.body();
+      }
+      return [{ t: 'if', cond, then, else: els }];
+    }
+
+    if (w === 'switch' && this.nextIs(w, '(')) {
+      this.i += 6;
+      const expr = this.paren().trim();
+      this.ws();
+      if (this.s[this.i] === '{') this.i++;
+      this.sw++;
+      const cases: { label: string; body: Stmt[] }[] = [];
+      let def: Stmt[] | undefined;
+      for (;;) {
+        this.ws();
+        const k = this.word();
+        if (k === 'case') {
+          this.i += 4;
+          const label = this.readUntil(':').trim();
+          cases.push({ label, body: this.block(true) });
+        } else if (k === 'default') {
+          this.i += 7;
+          this.ws();
+          if (this.s[this.i] === ':') this.i++;
+          def = this.block(true);
+        } else break;
+      }
+      this.ws();
+      if (this.s[this.i] === '}') this.i++;
+      this.sw--;
+      if (cases.some((c) => c.body.length === 0)) {
+        this.warnings.push('Hay "case" sin instrucciones (caída libre): se dibujan como casos vacíos.');
+      }
+      return [{ t: 'switch', expr, cases, def }];
+    }
+
+    if (w === 'break' || w === 'continue') {
+      this.readStmt();
+      if (w === 'continue' || this.sw === 0) {
+        this.warnings.push(`"${w}" dentro de ciclos no se puede dibujar todavía y se ignoró.`);
+      }
+      return [];
+    }
+
+    if (w === 'else') {
+      // else suelto (código mal formado): seguimos
+      this.i += 4;
+      return this.body();
+    }
+
+    return this.simple(this.readStmt());
+  }
+
+  /* ───────── Instrucciones simples ───────── */
+
+  out(raw: string, fmt: string | undefined, nl: boolean): Line {
+    const r = raw.trim();
+    let f = fmt;
+    if (!f && /^[A-Za-z_]\w*$/.test(r)) {
+      const ty = this.types.get(r);
+      f = ty === 'float' || ty === 'double' ? 'f' : ty === 'char' ? 'c' : ty === 'String' ? 's' : 'd';
+    }
+    return { t: 'line', kind: 'output', raw: r, fmt: f ?? 'd', nl };
+  }
+
+  printf(t: string): Line {
+    const inner = t.slice(t.indexOf('(') + 1, t.lastIndexOf(')'));
+    const args = splitTop(inner, ',').map((a) => a.trim());
+    const f = args[0] ?? '';
+    if (/^".*"$/.test(f)) {
+      const body = f.slice(1, -1);
+      const nl = /\\n$/.test(body);
+      const text = body.replace(/(\\n)+$/, '');
+      if (args.length === 1) return this.out(`"${text}"`, 's', nl);
+      const spec = text.match(/^%[-0-9.]*l?([a-z])$/);
+      if (args.length === 2 && spec) {
+        const m: Record<string, string> = { d: 'd', i: 'd', u: 'd', f: 'f', s: 's', c: 'c' };
+        return this.out(args[1], m[spec[1]] ?? 'd', nl);
+      }
+    }
+    // Formato más complejo: se conserva el printf completo
+    return { t: 'line', kind: 'output', raw: t.trim(), fmt: 'd', nl: true };
+  }
+
+  simple(raw: string): Stmt[] {
+    let t = raw.trim();
+    if (!t) return [];
+    if (/^(return|using|namespace|import|package|Scanner|BufferedReader|typedef|struct|public|private)\b/.test(t)) return [];
+
+    let m: RegExpMatchArray | null;
+
+    // ── Entrada ──
+    if (/^f?scanf\s*\(/.test(t)) {
+      const inner = t.slice(t.indexOf('(') + 1, t.lastIndexOf(')'));
+      const args = splitTop(inner, ',').map((a) => a.trim());
+      const specs = args[0].match(/%[0-9]*l?[a-z]/g) ?? [];
+      return args.slice(1).filter(Boolean).map((a, idx): Stmt => {
+        const name = a.replace(/^&/, '');
+        const spec = (specs[idx] ?? '').replace(/^%[0-9]*/, '');
+        const vtype = specType(spec) ?? this.types.get(name) ?? 'int';
+        this.types.set(name, vtype);
+        return { t: 'line', kind: 'read', raw: '', name, vtype };
+      });
+    }
+    if (/^(?:std::)?cin\s*>>/.test(t)) {
+      return t
+        .replace(/^(?:std::)?cin/, '')
+        .split('>>')
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .map((name): Stmt => ({ t: 'line', kind: 'read', raw: '', name, vtype: this.types.get(name) ?? 'int' }));
+    }
+    if ((m = t.match(/^(?:[A-Za-z_][\w:<>]*\s+)?([A-Za-z_]\w*)\s*=\s*[\w.]*\.next(Int|Long|Double|Float|Line|Boolean)?\s*\(\s*\)(\.charAt\(0\))?$/))) {
+      const kind = m[2] ?? '';
+      const vtype = m[3] ? 'char' : kind === 'Int' || kind === 'Long' ? 'int' : kind === 'Double' ? 'double' : kind === 'Float' ? 'float' : 'String';
+      this.types.set(m[1], vtype);
+      return [{ t: 'line', kind: 'read', raw: '', name: m[1], vtype }];
+    }
+    if ((m = t.match(/^(?:(?:let|const|var)\s+)?([A-Za-z_]\w*)\s*=\s*(parseInt|parseFloat|Number)?\s*\(?\s*prompt\s*\(/))) {
+      const vtype = m[2] === 'parseInt' ? 'int' : m[2] ? 'float' : 'String';
+      this.types.set(m[1], vtype);
+      return [{ t: 'line', kind: 'read', raw: '', name: m[1], vtype }];
+    }
+
+    // ── Salida ──
+    if (/^(?:std::)?printf\s*\(/.test(t)) return [this.printf(t)];
+    if ((m = t.match(/^(?:std::)?puts\s*\(\s*("[\s\S]*")\s*\)$/))) return [this.out(m[1], 's', true)];
+    if ((m = t.match(/^System\.out\.(print|println)\s*\(([\s\S]*)\)$/))) return [this.out(m[2] || '""', undefined, m[1] === 'println')];
+    if ((m = t.match(/^console\.log\s*\(([\s\S]*)\)$/))) return [this.out(m[1] || '""', undefined, true)];
+    if (/^(?:std::)?cout\s*<</.test(t)) {
+      const parts = t
+        .replace(/^(?:std::)?cout\s*/, '')
+        .split('<<')
+        .map((x) => x.trim())
+        .filter(Boolean);
+      const nl = parts.some((p) => /^(std::)?endl$/.test(p) || p === '"\\n"');
+      const vals = parts.filter((p) => !/^(std::)?endl$/.test(p) && p !== '"\\n"');
+      return vals.map((v, idx) => this.out(v, undefined, nl && idx === vals.length - 1));
+    }
+
+    // ── Declaraciones ──
+    const d = this.decl(t);
+    if (d) return d;
+
+    // ── Cualquier otra instrucción ──
+    t = t.replace(/^(let|const|var)\s+/, '');
+    return [{ t: 'line', kind: 'process', raw: t }];
+  }
+
+  decl(t: string): Stmt[] | null {
+    const t2 = t.replace(/^(?:(?:const|final|static|unsigned|signed|register|volatile)\s+)+/, '');
+    const m = t2.match(/^(int|long\s+long|long|short|float|double|char|String|string|boolean|bool|auto|var|let|const|size_t)\b\s*([\s\S]*)$/);
+    if (!m) return null;
+    const kw = m[1];
+    const base = normType(kw);
+    const out: Stmt[] = [];
+
+    for (const piece of splitTop(m[2], ',')) {
+      const mm = piece.trim().match(/^\*?\s*([A-Za-z_]\w*)\s*(\[[^\]]*\])?\s*(?:=\s*([\s\S]+))?$/);
+      if (!mm) return [{ t: 'line', kind: 'process', raw: t2 }];
+      const name = mm[1];
+      const arr = mm[2];
+      const val = mm[3]?.trim();
+      const vtype = base ?? (val ? guessType(val) : 'int');
+      this.types.set(name, vtype);
+      if (arr) {
+        if (val) out.push({ t: 'line', kind: 'process', raw: `${kw} ${piece.trim()}` });
+        continue;
+      }
+      if (val === undefined) continue; // declaración sin valor: no genera nodo
+      if (val.startsWith('{') || /^(true|false)$/.test(val) || kw === 'bool' || kw === 'boolean') {
+        out.push({ t: 'line', kind: 'process', raw: `${name} = ${val}` });
+        continue;
+      }
+      out.push({ t: 'line', kind: 'assign', raw: '', name, vtype, value: val });
+    }
+    return out;
+  }
+}
+
+/* ───────────── API ───────────── */
+
+export function parseCode(src: string): { stmts: Stmt[]; warnings: string[] } {
+  const warnings: string[] = [];
+  let code = stripComments(src).replace(/^\s*#.*$/gm, '');
+
+  // Si hay un main(), se toma solamente su contenido
+  const m = /\bmain\s*\([^)]*\)\s*\{/.exec(code);
+  if (m) {
+    const open = m.index + m[0].length - 1;
+    const close = matchClose(code, open);
+    code = code.slice(open + 1, close < 0 ? undefined : close);
+  }
+
+  const p = new Parser(code, warnings);
+  const stmts = p.block();
+  return { stmts, warnings: [...new Set(warnings)] };
+}

@@ -4,17 +4,89 @@
 import { useEffect } from 'react';
 import { Handle, Position, useReactFlow, useUpdateNodeInternals, type NodeProps } from '@xyflow/react';
 
+/*
+  IMPORTANTE: los tipos de nodo NO se llaman "input", "output" ni "default",
+  porque React Flow aplica a esos nombres un estilo propio (la caja blanca de fondo).
+*/
+
+const VTYPES = ['int', 'float', 'double', 'char', 'String'];
+
 const hs: React.CSSProperties = { background: '#a78bfa', width: 10, height: 10, border: '2px solid #0f172a' };
+const inputCls = 'nodrag min-w-0 bg-transparent text-center text-sm text-white outline-none placeholder:text-slate-500';
+const selectCls = 'nodrag rounded bg-slate-800 px-1 py-0.5 text-[11px] text-slate-100 outline-none';
+const badge = 'mb-1 text-center text-[9px] uppercase tracking-widest text-slate-400';
+
+function useSet(id: string) {
+  const { updateNodeData } = useReactFlow();
+  return (patch: Record<string, unknown>) => updateNodeData(id, patch);
+}
 
 function Label({ id, value, placeholder = 'escribí aquí' }: { id: string; value?: string; placeholder?: string }) {
-  const { updateNodeData } = useReactFlow();
+  const set = useSet(id);
   return (
     <input
-      className="nodrag w-full bg-transparent text-center text-sm text-white outline-none placeholder:text-slate-500"
+      className={`${inputCls} w-full`}
       value={value ?? ''}
       placeholder={placeholder}
-      onChange={(e) => updateNodeData(id, { label: e.target.value })}
+      onChange={(e) => set({ label: e.target.value })}
     />
+  );
+}
+
+function TypeSelect({ id, value }: { id: string; value?: string }) {
+  const set = useSet(id);
+  return (
+    <select className={selectCls} value={value ?? 'int'} onChange={(e) => set({ vtype: e.target.value })}>
+      {VTYPES.map((t) => (
+        <option key={t} value={t}>{t}</option>
+      ))}
+    </select>
+  );
+}
+
+// tipo  nombre = valor
+function AssignFields({ id, d }: { id: string; d: any }) {
+  const set = useSet(id);
+  return (
+    <div className="flex items-center gap-1">
+      <TypeSelect id={id} value={d.vtype} />
+      <input className={`${inputCls} w-14`} value={d.name ?? ''} placeholder="var" onChange={(e) => set({ name: e.target.value })} />
+      <span className="text-slate-400">=</span>
+      <input className={`${inputCls} flex-1`} value={d.value ?? ''} placeholder="valor" onChange={(e) => set({ value: e.target.value })} />
+    </div>
+  );
+}
+
+// tipo  nombre   (lee del teclado)
+function ReadFields({ id, d }: { id: string; d: any }) {
+  const set = useSet(id);
+  return (
+    <div className="flex items-center gap-1">
+      <TypeSelect id={id} value={d.vtype} />
+      <input className={`${inputCls} flex-1`} value={d.name ?? ''} placeholder="variable" onChange={(e) => set({ name: e.target.value })} />
+    </div>
+  );
+}
+
+// valor a mostrar + formato + salto de línea
+function OutputFields({ id, d }: { id: string; d: any }) {
+  const set = useSet(id);
+  return (
+    <>
+      <Label id={id} value={d.label} placeholder='variable o "texto"' />
+      <div className="nodrag mt-1 flex items-center justify-center gap-2 text-[10px] text-slate-400">
+        <select className={selectCls} value={d.fmt ?? 'd'} onChange={(e) => set({ fmt: e.target.value })}>
+          <option value="d">Entero</option>
+          <option value="f">Decimal</option>
+          <option value="s">Texto</option>
+          <option value="c">Carácter</option>
+        </select>
+        <label className="flex items-center gap-1">
+          <input type="checkbox" checked={d.nl !== false} onChange={(e) => set({ nl: e.target.checked })} />
+          salto
+        </label>
+      </div>
+    </>
   );
 }
 
@@ -27,16 +99,16 @@ function InHandles() {
   );
 }
 
-function OutHandles() {
+function OutHandles({ bottom }: { bottom?: string }) {
   return (
     <>
-      <Handle id="b" type="source" position={Position.Bottom} style={hs} />
+      <Handle id="b" type="source" position={Position.Bottom} style={bottom ? { ...hs, bottom } : hs} />
       <Handle id="r" type="source" position={Position.Right} style={hs} />
     </>
   );
 }
 
-const badge = 'mb-1 text-center text-[9px] uppercase tracking-widest text-slate-400';
+/* ───────────── Nodos ───────────── */
 
 export function StartNode() {
   return (
@@ -58,26 +130,48 @@ export function EndNode() {
 
 export function ProcessNode({ id, data }: NodeProps) {
   const d = data as any;
-  const border =
-    d.tag === 'init' ? 'border-cyan-400' : d.tag === 'update' ? 'border-amber-400' : 'border-violet-500';
+  const border = d.tag === 'init' ? 'border-cyan-400' : d.tag === 'update' ? 'border-amber-400' : 'border-violet-500';
   return (
     <div className={`w-44 rounded-lg border-2 ${border} bg-slate-900 px-3 py-2 shadow-lg`}>
       {d.tag && <div className={badge}>{d.tag === 'init' ? 'Inicialización' : 'Actualización'}</div>}
-      <Label id={id} value={d.label} placeholder="ej: i = 0" />
+      <Label id={id} value={d.label} placeholder="ej: suma = suma + i" />
       <InHandles />
       <OutHandles />
     </div>
   );
 }
 
-function IONode({ id, data, kind }: { id: string; data: any; kind: 'input' | 'output' }) {
-  const color = kind === 'input' ? 'border-sky-400' : 'border-teal-400';
+// Rectángulo para declarar / asignar una variable con tipo y valor
+export function VariableNode({ id, data }: NodeProps) {
+  const d = data as any;
   return (
-    <div className="relative w-48">
-      <div className={`border-2 ${color} bg-slate-900 px-3 py-2 shadow-lg`} style={{ transform: 'skewX(-14deg)' }}>
+    <div className="w-56 rounded-lg border-2 border-cyan-400 bg-slate-900 px-3 py-2 shadow-lg">
+      <div className={badge}>Variable</div>
+      <AssignFields id={id} d={d} />
+      <InHandles />
+      <OutHandles />
+    </div>
+  );
+}
+
+// Paralelogramo: tú eliges qué hace (leer del teclado / asignar un valor / código libre)
+export function EntradaNode({ id, data }: NodeProps) {
+  const d = data as any;
+  const set = useSet(id);
+  const mode = d.mode ?? 'teclado';
+  return (
+    <div className="relative w-[260px]">
+      <div className="border-2 border-sky-400 bg-slate-900 px-5 py-2 shadow-lg" style={{ transform: 'skewX(-14deg)' }}>
         <div style={{ transform: 'skewX(14deg)' }}>
-          <div className={badge}>{kind === 'input' ? 'Entrada' : 'Salida'}</div>
-          <Label id={id} value={data.label} placeholder={kind === 'input' ? 'variable' : 'valor o "texto"'} />
+          <div className={badge}>Entrada</div>
+          <select className={`${selectCls} mb-1 w-full`} value={mode} onChange={(e) => set({ mode: e.target.value })}>
+            <option value="teclado">Leer del teclado</option>
+            <option value="valor">Asignar un valor</option>
+            <option value="libre">Código libre</option>
+          </select>
+          {mode === 'teclado' && <ReadFields id={id} d={d} />}
+          {mode === 'valor' && <AssignFields id={id} d={d} />}
+          {mode === 'libre' && <Label id={id} value={d.label} placeholder="código a ejecutar" />}
         </div>
       </div>
       <InHandles />
@@ -85,8 +179,47 @@ function IONode({ id, data, kind }: { id: string; data: any; kind: 'input' | 'ou
     </div>
   );
 }
-export const InputNode = ({ id, data }: NodeProps) => <IONode id={id} data={data} kind="input" />;
-export const OutputNode = ({ id, data }: NodeProps) => <IONode id={id} data={data} kind="output" />;
+
+// Paralelogramo de salida
+export function SalidaNode({ id, data }: NodeProps) {
+  const d = data as any;
+  return (
+    <div className="relative w-[240px]">
+      <div className="border-2 border-teal-400 bg-slate-900 px-5 py-2 shadow-lg" style={{ transform: 'skewX(-14deg)' }}>
+        <div style={{ transform: 'skewX(14deg)' }}>
+          <div className={badge}>Salida</div>
+          <OutputFields id={id} d={d} />
+        </div>
+      </div>
+      <InHandles />
+      <OutHandles />
+    </div>
+  );
+}
+
+// Documento: hoja con la base ondulada
+export function DocumentoNode({ id, data }: NodeProps) {
+  const d = data as any;
+  return (
+    <div className="relative h-[116px] w-[240px]">
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 60" preserveAspectRatio="none">
+        <path
+          d="M2,2 H98 V48 C82,40 68,40 50,48 C32,56 18,56 2,48 Z"
+          fill="#0f172a"
+          stroke="#fbbf24"
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <div className="absolute inset-x-5 bottom-8 top-2 flex flex-col justify-center">
+        <div className={badge}>Documento</div>
+        <OutputFields id={id} d={d} />
+      </div>
+      <InHandles />
+      <OutHandles bottom="14%" />
+    </div>
+  );
+}
 
 export function DecisionNode({ id, data }: NodeProps) {
   const d = data as any;
@@ -107,37 +240,6 @@ export function DecisionNode({ id, data }: NodeProps) {
       <InHandles />
       <Handle id="yes" type="source" position={Position.Bottom} style={hs} />
       <Handle id="no" type="source" position={Position.Right} style={hs} />
-      <span className="pointer-events-none absolute -bottom-5 left-1/2 ml-3 text-[10px] text-emerald-300">Sí</span>
-      <span className="pointer-events-none absolute -right-5 top-1/2 -mt-5 text-[10px] text-rose-300">No</span>
-    </div>
-  );
-}
-// ✅ NUEVO: Nodo Documento (hoja con borde inferior ondulado)
-export function DocumentNode({ id, data }: NodeProps) {
-  const d = data as any;
-  return (
-    <div className="relative w-48">
-      {/* SVG con forma de documento (onda abajo) */}
-      <svg
-        className="absolute inset-0 h-full w-full"
-        viewBox="0 0 200 100"
-        preserveAspectRatio="none"
-        style={{ overflow: 'visible' }}
-      >
-        <path
-          d="M 0,0 L 200,0 L 200,85 Q 175,95 150,85 Q 125,75 100,85 Q 75,95 50,85 Q 25,75 0,85 Z"
-          fill="#0f172a"
-          stroke="#06b6d4"
-          strokeWidth="2"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <div className="relative px-3 pt-2 pb-4">
-        <div className={badge}>Documento</div>
-        <Label id={id} value={d.label} placeholder='ej: "factura.pdf"' />
-      </div>
-      <InHandles />
-      <OutHandles />
     </div>
   );
 }
@@ -162,28 +264,25 @@ export function SwitchNode({ id, data }: NodeProps) {
   };
 
   return (
-    <div className="relative w-56 rounded-xl border-2 border-amber-400 bg-slate-900 shadow-lg">
+    <div
+      className="relative rounded-xl border-2 border-amber-400 bg-slate-900 shadow-lg"
+      style={{ width: Math.max(224, (cases.length + 1) * 60) }}
+    >
       <div className="px-3 pt-2 text-center text-[9px] uppercase tracking-widest text-amber-300">Switch</div>
       <div className="px-3 pb-2">
         <Label id={id} value={d.label} placeholder="expresión" />
       </div>
 
       {cases.map((c, i) => (
-        <div key={i} className="relative flex items-center gap-2 border-t border-slate-700 px-3 py-1.5">
+        <div key={i} className="flex items-center gap-2 border-t border-slate-700 px-3 py-1.5">
           <span className="text-xs text-slate-400">case</span>
           <input
-            className="nodrag w-full bg-transparent text-sm text-white outline-none"
+            className={`${inputCls} w-full !text-left`}
             value={c}
             onChange={(e) => setCase(i, e.target.value)}
           />
-          <Handle id={`case-${i}`} type="source" position={Position.Right} style={hs} />
         </div>
       ))}
-
-      <div className="relative flex items-center border-t border-slate-700 px-3 py-1.5">
-        <span className="text-xs text-slate-400">default</span>
-        <Handle id="default" type="source" position={Position.Right} style={hs} />
-      </div>
 
       <div className="nodrag flex justify-center gap-2 border-t border-slate-700 px-3 py-1.5">
         <button onClick={addCase} className="rounded bg-slate-800 px-2 text-xs text-slate-200 hover:bg-slate-700">
@@ -192,6 +291,20 @@ export function SwitchNode({ id, data }: NodeProps) {
         <button onClick={removeCase} className="rounded bg-slate-800 px-2 text-xs text-slate-200 hover:bg-slate-700">
           − case
         </button>
+      </div>
+
+      {/* Salidas: una por case + default, sobre el borde inferior */}
+      <div className="flex border-t border-slate-700">
+        {cases.map((c, i) => (
+          <div key={i} className="relative flex-1 truncate py-1 text-center text-[10px] text-amber-200">
+            {c || '·'}
+            <Handle id={`case-${i}`} type="source" position={Position.Bottom} style={hs} />
+          </div>
+        ))}
+        <div className="relative flex-1 py-1 text-center text-[10px] text-slate-400">
+          default
+          <Handle id="default" type="source" position={Position.Bottom} style={hs} />
+        </div>
       </div>
       <InHandles />
     </div>
@@ -202,9 +315,10 @@ export const nodeTypes = {
   start: StartNode,
   end: EndNode,
   process: ProcessNode,
-  input: InputNode,
-  output: OutputNode,
+  variable: VariableNode,
+  entrada: EntradaNode,
+  salida: SalidaNode,
+  documento: DocumentoNode,
   decision: DecisionNode,
   switch: SwitchNode,
-  document: DocumentNode, // ✅ NUEVO
 };

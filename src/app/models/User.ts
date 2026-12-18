@@ -2,7 +2,7 @@ import mongoose, { Schema, Document } from 'mongoose';
 import bcrypt from 'bcryptjs';
 
 export type UserRole = 'superadmin' | 'admin' | 'profesor' | 'alumno';
-export type PaymentStatus = 'free' | 'pagado'; // ✅ NUEVO TIPO
+export type PaymentStatus = 'free' | 'pagado';
 
 export interface IUser extends Document {
   name: string;
@@ -19,7 +19,8 @@ export interface IUser extends Document {
   address?: string;
   city?: string;
   zipCode?: string;
-  paymentStatus?: PaymentStatus; // ✅ NUEVO CAMPO
+  paymentStatus?: PaymentStatus;
+  creditosDiagramas: number; // ✅ NUEVO: Cantidad de descargas de código disponibles
   comparePassword: (candidatePassword: string) => Promise<boolean>;
 }
 
@@ -39,8 +40,8 @@ const UserSchema = new Schema<IUser>(
     address: { type: String, default: '' },
     city: { type: String, default: '' },
     zipCode: { type: String, default: '' },
-    // ✅ NUEVO CAMPO EN EL SCHEMA
     paymentStatus: { type: String, enum: ['free', 'pagado'], default: 'free' },
+    creditosDiagramas: { type: Number, default: 0 }, // ✅ NUEVO: Se inicia en 0
   },
   { timestamps: true }
 );

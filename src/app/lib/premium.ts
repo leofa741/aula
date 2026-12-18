@@ -13,6 +13,7 @@ export function getCatalogo(): Record<string, ModuloCatalogo> {
     'casos-de-uso': { id: 'casos-de-uso', nombre: 'Editor de casos de uso', precio: precioDefault, meses: 6 },
     'diagrama-er': { id: 'diagrama-er', nombre: 'Diagrama entidad-relación', precio: precioDefault, meses: 6 },
     'cuadernos-ia': { id: 'cuadernos-ia', nombre: 'Cuadernos con IA', precio: planPriceArs(planFromEnv(process.env)), meses: 6 },
+    'pack-diagramas-5': { id: 'pack-diagramas-5', nombre: 'Pack de 5 Descargas de Diagramas', precio: 5000, meses: 6 },
   };
 }
 

@@ -10,10 +10,11 @@ interface DiagramaPaymentModalProps {
   onSuccess: () => void; // Se ejecuta cuando la solicitud se envía correctamente
 }
 
+
 // ⚠️ CONFIGURACIÓN: Reemplaza estos valores con tus datos reales
-const ALIAS_MP = "tu.alias.aqui"; // Ej: "jorge.edu.mar17"
-const CBU = "0000000000000000000000"; // Tu CBU real
-const TITULAR = "Nombre del Titular de la Cuenta";
+const ALIAS_MP = "jorge.edu.mar17"; // Ej: "jorge.edu.mar17"
+const CBU = "0000003100124812489551"; // Tu CBU real
+const TITULAR = "Jorge Eduardo Martinez";
 const MONTO = 5000; // Monto del pack en ARS
 const MODULO_ID = "pack-diagramas-5";
 const MODULO_NOMBRE = "Pack de 5 Descargas de Diagramas";

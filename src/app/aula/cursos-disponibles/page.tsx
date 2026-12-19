@@ -24,6 +24,7 @@ interface Course {
   students: any[];
 }
 
+
 export default function CursosDisponiblesPage() {
   const { data: session, status } = useSession();
   const router = useRouter();

@@ -204,19 +204,7 @@ export default function LoginForm() {
         {/* Card principal con glassmorphism refinado */}
         <div className="relative bg-slate-900/80 backdrop-blur-xl rounded-2xl p-8 border border-white/10 shadow-2xl shadow-black/40">
 
-          {/* Logo */}
-          <div className="flex justify-center mb-6">
-            <div className="relative group">
-              <span className={`absolute inset-0 bg-gradient-to-r ${gradients.accent} rounded-xl blur-xl opacity-0 group-hover:opacity-20 transition-opacity duration-500`} aria-hidden="true" />
-              <Image
-                src="/Aula_Virtual__Aprender_es_Posible-removebg-preview.png"
-                alt="Siltulook"
-                width={240}
-                height={160}
-                className="relative transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-            </div>
-          </div>
+        
 
           {/* Título */}
           <h2 className="text-2xl font-bold text-center text-white mb-2">

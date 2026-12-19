@@ -40,6 +40,7 @@ interface Submission {
   submittedAt: string;
 }
 
+
 const swalBase = { background: '#0f172a', color: '#f1f5f9' };
 
 export default function StudentCourseDetailPage() {

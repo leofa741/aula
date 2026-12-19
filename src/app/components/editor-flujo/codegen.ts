@@ -12,7 +12,7 @@ export const VTYPES = ['int', 'float', 'double', 'char', 'String'];
 // Una instrucción simple del diagrama
 export type Line = {
   t: 'line';
-  kind: 'process' | 'read' | 'assign' | 'output';
+  kind: 'process' | 'read' | 'assign' | 'output' | 'comment';
   raw: string;        // process / output: texto escrito por el usuario
   tag?: string;       // 'init' | 'update' (para detectar el for)
   name?: string;      // read / assign: nombre de la variable
@@ -21,6 +21,7 @@ export type Line = {
   fmt?: string;       // output: d | f | s | c
   nl?: boolean;       // output: salto de línea
   declare?: boolean;  // assign: se declara en este mismo lugar
+  cstyle?: 'block' | 'line'; // comment: /* ... */  o  // ...
   call?: boolean;     // llamada a una función propia (se dibuja como "proceso predefinido")
 };
 
@@ -130,12 +131,23 @@ function outText(s: Line, L: Lang): string {
   return nl ? `console.log(${e});` : `process.stdout.write(String(${e}));`;
 }
 
+// Los comentarios de bloque se conservan tal cual los escribió el usuario
+function commentText(s: Line, L: Lang): string[] {
+  const txt = s.raw;
+  if (!txt.trim()) return [];
+  if (L === 'python') return txt.split('\n').map((l) => (l.trim() ? '# ' + l.trim() : '#'));
+  if (s.cstyle === 'line') return txt.split('\n').map((l) => (l.trim() ? '// ' + l.trim() : '//'));
+  if (!txt.includes('\n')) return [`/* ${txt.trim()} */`];
+  return [/^\s/.test(txt) ? `/*${txt}*/` : `/*\n${txt}\n*/`];
+}
+
 function lineText(s: Line, L: Lang): string[] {
   const semi = L === 'python' ? '' : ';';
   switch (s.kind) {
     case 'read': return [readText(s, L)];
     case 'assign': { const t = assignText(s, L); return t ? [t] : []; }
     case 'output': return [outText(s, L)];
+    case 'comment': return commentText(s, L);
     default:
       return s.raw
         .split(';')
@@ -307,7 +319,7 @@ function declLines(top: Map<string, string>, L: Lang, ind: number): string[] {
 /* ───────────── Nodo → instrucción ───────────── */
 
 // Tipos de nodo que representan una instrucción simple
-const LINE_TYPES = new Set(['process', 'call', 'variable', 'entrada', 'salida', 'documento']);
+const LINE_TYPES = new Set(['comentario', 'process', 'call', 'variable', 'entrada', 'salida', 'documento']);
 
 function nodeToLine(n: GNode): Line {
   const d = n.data ?? {};
@@ -317,6 +329,8 @@ function nodeToLine(n: GNode): Line {
   const value = String(d.value ?? '').trim();
 
   switch (n.type) {
+    case 'comentario':
+      return { t: 'line', kind: 'comment', raw: String(d.label ?? ''), cstyle: d.style === 'line' ? 'line' : 'block' };
     case 'variable':
       return { t: 'line', kind: 'assign', raw: '', name, vtype, value };
     case 'entrada': {
@@ -335,7 +349,26 @@ function nodeToLine(n: GNode): Line {
 
 /* ───────────── Generador principal ───────────── */
 
-export function generateCode(nodes: GNode[], edges: GEdge[], lang: Lang) {
+// Dos conectores con la misma letra: lo que llega al que no tiene salida continúa en el que sí la tiene
+function withConnectors(nodes: GNode[], edges: GEdge[]): GEdge[] {
+  const cons = nodes.filter((n) => n.type === 'conector');
+  if (!cons.length) return edges;
+  const hasOut = new Set(edges.map((e) => e.source));
+  const hasIn = new Set(edges.map((e) => e.target));
+  const lab = (n: GNode) => String(n.data?.label ?? '').trim();
+  const extra: GEdge[] = [];
+  for (const a of cons) {
+    if (hasOut.has(a.id) || !hasIn.has(a.id) || !lab(a)) continue;
+    for (const b of cons) {
+      if (b.id === a.id || lab(b) !== lab(a) || !hasOut.has(b.id)) continue;
+      extra.push({ id: `virt-${a.id}-${b.id}`, source: a.id, target: b.id, sourceHandle: 'b' });
+    }
+  }
+  return [...edges, ...extra];
+}
+
+export function generateCode(nodes: GNode[], edgesIn: GEdge[], lang: Lang) {
+  const edges = withConnectors(nodes, edgesIn);
   const warnings: string[] = [];
   const start = nodes.find((n) => n.type === 'start');
   const fnNodes = nodes.filter((n) => n.type === 'funcion');
@@ -454,6 +487,7 @@ export function generateCode(nodes: GNode[], edges: GEdge[], lang: Lang) {
       switch (n.type) {
         case 'start':
         case 'funcion':
+        case 'conector':
           cur = nextOf(cur);
           break;
 

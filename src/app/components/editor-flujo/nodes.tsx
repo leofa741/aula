@@ -357,10 +357,56 @@ export function RetornoNode({ id, data }: NodeProps) {
   );
 }
 
+// Comentario / nota: símbolo con la llave { } de la anotación
+export function ComentarioNode({ id, data }: NodeProps) {
+  const d = data as any;
+  const set = useSet(id);
+  const text: string = d.label ?? '';
+  const rows = Math.min(12, Math.max(2, text.split('\n').length));
+  return (
+    <div className="relative w-[260px] rounded-md border border-dashed border-amber-400/50 bg-slate-900/70 py-2 pl-7 pr-3 shadow-lg">
+      <svg className="absolute left-1 top-1 w-3" style={{ height: 'calc(100% - 8px)' }} viewBox="0 0 10 100" preserveAspectRatio="none">
+        <path d="M10,1 C3,1 6,48 0,50 C6,52 3,99 10,99" fill="none" stroke="#fbbf24" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className="text-[9px] uppercase tracking-widest text-amber-300">Comentario</span>
+        <select className={selectCls} value={d.style ?? 'block'} onChange={(e) => set({ style: e.target.value })}>
+          <option value="block">/* … */</option>
+          <option value="line">// …</option>
+        </select>
+      </div>
+      <textarea
+        className="nodrag nowheel w-full resize-none bg-transparent font-mono text-[11px] leading-snug text-amber-100 outline-none placeholder:text-slate-500"
+        rows={rows}
+        value={text}
+        placeholder="Escribí una nota o código comentado…"
+        spellCheck={false}
+        onChange={(e) => set({ label: e.target.value })}
+      />
+      <InHandles />
+      <OutHandles />
+    </div>
+  );
+}
+
+// Conector dentro de la página: dos círculos con la misma letra continúan el diagrama
+export function ConectorNode({ id, data }: NodeProps) {
+  const d = data as any;
+  return (
+    <div className="relative flex h-12 w-12 items-center justify-center rounded-full border-2 border-teal-400 bg-slate-900 shadow-lg">
+      <Label id={id} value={d.label} placeholder="A" />
+      <InHandles />
+      <OutHandles />
+    </div>
+  );
+}
+
 export const nodeTypes = {
   start: StartNode,
   end: EndNode,
   process: ProcessNode,
+  comentario: ComentarioNode,
+  conector: ConectorNode,
   call: CallNode,
   funcion: FuncionNode,
   retorno: RetornoNode,

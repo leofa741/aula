@@ -55,7 +55,14 @@ function splitTop(s: string, sep: string): string[] {
   return out;
 }
 
-function stripComments(src: string): string {
+// Marca que reemplaza a cada comentario mientras se analiza el código
+const MK = '\u0001';
+const MKRE = /\u0001\d+\u0001/g;
+interface Cmt { text: string; style: 'block' | 'line' }
+
+function extractComments(src0: string): { code: string; comments: Cmt[] } {
+  const src = src0.replace(/\r\n?/g, '\n');
+  const comments: Cmt[] = [];
   let out = '';
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
@@ -67,19 +74,23 @@ function stripComments(src: string): string {
       continue;
     }
     if (c === '/' && n === '/') {
-      while (i < src.length && src[i] !== '\n') i++;
-      out += '\n';
+      let j = i + 2;
+      while (j < src.length && src[j] !== '\n') j++;
+      comments.push({ text: src.slice(i + 2, j).trim(), style: 'line' });
+      out += `${MK}${comments.length - 1}${MK}\n`;
+      i = j;
       continue;
     }
     if (c === '/' && n === '*') {
       const e = src.indexOf('*/', i + 2);
+      comments.push({ text: src.slice(i + 2, e < 0 ? src.length : e), style: 'block' });
+      out += `${MK}${comments.length - 1}${MK}`;
       i = e < 0 ? src.length : e + 1;
-      out += ' ';
       continue;
     }
     out += c;
   }
-  return out;
+  return { code: out, comments };
 }
 
 /* ───────────── Tipos ───────────── */
@@ -117,7 +128,7 @@ function scanTop(code: string, out: RawFn[], globals: string[]) {
     const c = code[i];
     if (c === '"' || c === "'") { i = skipQuoted(code, i); continue; }
     if (c === '{') {
-      const header = code.slice(segStart, i).trim();
+      const header = code.slice(segStart, i).replace(MKRE, '').trim();
       const e = matchClose(code, i);
       const end = e < 0 ? code.length - 1 : e;
       const isType = /\b(class|interface|namespace|enum|struct|union)\b/.test(header) && !/\)\s*$/.test(header);
@@ -134,7 +145,7 @@ function scanTop(code: string, out: RawFn[], globals: string[]) {
       continue;
     }
     if (c === ';') {
-      const seg = code.slice(segStart, i).trim();
+      const seg = code.slice(segStart, i).replace(MKRE, '').trim();
       if (seg && !seg.includes('(')) globals.push(seg);
       segStart = i + 1;
     }
@@ -151,11 +162,13 @@ class Parser {
   types = new Map<string, string>(); // tipo de cada variable declarada
   fns: Map<string, FnInfo>;           // funciones definidas por el usuario
   tmp = new Map<string, number>();    // contador de variables temporales por función
+  comments: Cmt[];
 
-  constructor(s: string, warnings: string[], fns: Map<string, FnInfo>) {
+  constructor(s: string, warnings: string[], fns: Map<string, FnInfo>, comments: Cmt[]) {
     this.s = s;
     this.warnings = warnings;
     this.fns = fns;
+    this.comments = comments;
   }
 
   /* ───────── Llamadas a funciones propias ───────── */
@@ -211,7 +224,17 @@ class Parser {
     return { pre, text: out };
   }
 
+  // Espacios y comentarios (los comentarios que quedan "en medio" de una instrucción se descartan)
   ws() {
+    for (;;) {
+      while (this.i < this.s.length && /\s/.test(this.s[this.i])) this.i++;
+      if (this.s[this.i] !== MK) return;
+      const e = this.s.indexOf(MK, this.i + 1);
+      this.i = e < 0 ? this.s.length : e + 1;
+    }
+  }
+
+  wsPlain() {
     while (this.i < this.s.length && /\s/.test(this.s[this.i])) this.i++;
   }
 
@@ -233,11 +256,11 @@ class Parser {
     if (this.s[this.i] !== '(') return '';
     const e = matchClose(this.s, this.i);
     if (e < 0) {
-      const r = this.s.slice(this.i + 1);
+      const r = this.s.slice(this.i + 1).replace(MKRE, '');
       this.i = this.s.length;
       return r;
     }
-    const inner = this.s.slice(this.i + 1, e);
+    const inner = this.s.slice(this.i + 1, e).replace(MKRE, '');
     this.i = e + 1;
     return inner;
   }
@@ -251,12 +274,12 @@ class Parser {
       if ('([{'.includes(ch)) d++;
       else if (')]}'.includes(ch)) { if (d === 0) break; d--; }
       else if (ch === ';' && d === 0) {
-        const t = this.s.slice(st, this.i);
+        const t = this.s.slice(st, this.i).replace(MKRE, '');
         this.i++;
         return t;
       }
     }
-    return this.s.slice(st, this.i);
+    return this.s.slice(st, this.i).replace(MKRE, '');
   }
 
   readUntil(ch: string): string {
@@ -266,17 +289,35 @@ class Parser {
       if (c === '"' || c === "'") { this.i = skipQuoted(this.s, this.i); continue; }
       if (c === ch) break;
     }
-    const r = this.s.slice(st, this.i);
+    const r = this.s.slice(st, this.i).replace(MKRE, '');
     if (this.s[this.i] === ch) this.i++;
     return r;
   }
 
   block(stopAtCase = false): Stmt[] {
     const out: Stmt[] = [];
+    let lastEnd = 0;
     for (;;) {
-      this.ws();
+      this.wsPlain();
       if (this.i >= this.s.length) break;
       const c = this.s[this.i];
+      if (c === MK) {
+        const start = this.i;
+        const e = this.s.indexOf(MK, this.i + 1);
+        const cm = this.comments[Number(this.s.slice(this.i + 1, e))];
+        this.i = e < 0 ? this.s.length : e + 1;
+        if (cm) {
+          const prev = out[out.length - 1];
+          // varios // seguidos se unen en un solo comentario
+          if (cm.style === 'line' && prev && prev.t === 'line' && prev.kind === 'comment' && prev.cstyle === 'line' && /^\s*$/.test(this.s.slice(lastEnd, start))) {
+            prev.raw += '\n' + cm.text;
+          } else {
+            out.push({ t: 'line', kind: 'comment', raw: cm.text, cstyle: cm.style });
+          }
+          lastEnd = this.i;
+        }
+        continue;
+      }
       if (c === '}') break;
       if (c === ';') { this.i++; continue; }
       if (c === '{') {
@@ -362,11 +403,14 @@ class Parser {
       this.i += 2;
       const h = this.hoist(this.paren().trim());
       const then = this.body();
+      const save = this.i;
       this.ws();
       let els: Stmt[] = [];
       if (this.word() === 'else') {
         this.i += 4;
         els = this.body();
+      } else {
+        this.i = save;
       }
       return [...h.pre, { t: 'if', cond: h.text, then, else: els }];
     }
@@ -589,7 +633,8 @@ export interface ParsedProgram {
 
 export function parseCode(src: string): ParsedProgram {
   const warnings: string[] = [];
-  const code = stripComments(src).replace(/^\s*#.*$/gm, '');
+  const { code: noCmt, comments } = extractComments(src);
+  const code = noCmt.replace(/^\s*#.*$/gm, '');
 
   // 1) Todas las funciones definidas (main incluida)
   const defs: RawFn[] = [];
@@ -610,7 +655,7 @@ export function parseCode(src: string): ParsedProgram {
     warnings.push('Las variables globales no se dibujan: solo se dibuja el contenido de las funciones.');
   }
 
-  const main = new Parser(mainSrc, warnings, fns).block();
+  const main = new Parser(mainSrc, warnings, fns, comments).block();
   const last = main[main.length - 1];
   if (last && last.t === 'return' && /^0?$/.test(last.value.trim())) main.pop(); // "return 0;" final de main
 
@@ -618,7 +663,7 @@ export function parseCode(src: string): ParsedProgram {
   const functions: FuncDef[] = defs
     .filter((d) => d.name !== 'main')
     .map((d) => {
-      const p = new Parser(d.body, warnings, fns);
+      const p = new Parser(d.body, warnings, fns, comments);
       const params = /^void$/.test(d.params.trim()) ? '' : d.params.trim();
       params.split(',').forEach((pa) => {
         const mm = pa.trim().match(/^(.*?)\s*\**\s*([A-Za-z_]\w*)\s*(?:\[\s*\])?$/);

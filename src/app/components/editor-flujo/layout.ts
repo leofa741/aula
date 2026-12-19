@@ -9,13 +9,16 @@ const GAP = 56;
 const H_DEC = 112;
 const W_DEC = 192;
 
-const W: Record<Line['kind'], number> = { process: 176, assign: 224, read: 260, output: 240 };
-const H: Record<Line['kind'], number> = { process: 72, assign: 76, read: 104, output: 100 };
-const TYPE: Record<Line['kind'], string> = { process: 'process', assign: 'variable', read: 'entrada', output: 'salida' };
+const W: Record<Line['kind'], number> = { process: 176, assign: 224, read: 260, output: 240, comment: 260 };
+const H: Record<Line['kind'], number> = { process: 72, assign: 76, read: 104, output: 100, comment: 70 };
+const TYPE: Record<Line['kind'], string> = { process: 'process', assign: 'variable', read: 'entrada', output: 'salida', comment: 'comentario' };
 
 // Llamada a función propia = "proceso predefinido" (rectángulo con barras laterales)
 const wLine = (s: Line) => (s.call ? 224 : W[s.kind]);
-const hLine = (s: Line) => (s.call ? 76 : H[s.kind]);
+const hLine = (s: Line) =>
+  s.kind === 'comment'
+    ? 48 + 16 * Math.min(12, Math.max(2, s.raw.split('\n').length))
+    : s.call ? 76 : H[s.kind];
 const typeLine = (s: Line) => (s.call ? 'call' : TYPE[s.kind]);
 const W_RET = 150;
 const H_RET = 48;
@@ -121,6 +124,7 @@ function lineData(s: Line): Record<string, unknown> {
     case 'read': return { mode: 'teclado', vtype: s.vtype ?? 'int', name: s.name ?? 'x' };
     case 'assign': return { vtype: s.vtype ?? 'int', name: s.name ?? 'x', value: s.value ?? '' };
     case 'output': return { label: s.raw, fmt: s.fmt ?? 'd', nl: s.nl !== false };
+    case 'comment': return { label: s.raw, style: s.cstyle ?? 'block' };
     default: return { label: s.raw, ...(s.tag ? { tag: s.tag } : {}) };
   }
 }

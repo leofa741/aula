@@ -49,6 +49,8 @@ const PALETTE = [
   { type: 'call', label: 'Llamada a función', data: { label: 'suma(a, b)' } },
   { type: 'funcion', label: 'Función (inicio)', data: { ret: 'int', name: 'suma', params: 'int a, int b' } },
   { type: 'retorno', label: 'Retorno (return)', data: { label: 'resultado' } },
+  { type: 'comentario', label: 'Comentario (nota)', data: { label: '', style: 'block' } },
+  { type: 'conector', label: 'Conector (A, B…)', data: { label: 'A' } },
   { type: 'decision', label: 'Decisión / Condición', data: { label: 'x > 0' } },
   { type: 'switch', label: 'Switch', data: { label: 'x', cases: ['1', '2'] } },
 ];
@@ -395,6 +397,7 @@ function Editor() {
             <br />• Para <b>do-while</b>: la Decisión vuelve al primer nodo del cuerpo.
             <br />• <b>Entrada</b>: elegís si lee del teclado, asigna un valor o es código libre.
             <br />• Arrastrá el punto violeta de una flecha para moverla de costado (doble clic: restablecer).
+            <br />• <b>Conector</b>: dos círculos con la misma letra continúan el diagrama (el que recibe la flecha salta al que tiene la salida).
             <br />• Seleccioná y presioná <kbd>Supr</kbd> para borrar.
           </p>
         </aside>
@@ -411,7 +414,7 @@ function Editor() {
             onDragOver={onDragOver}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
-            deleteKeyCode={['Backspace', 'Delete']}           
+            deleteKeyCode={['Backspace', 'Delete']}            
             fitView
           >
             <Background gap={20} />

@@ -311,10 +311,59 @@ export function SwitchNode({ id, data }: NodeProps) {
   );
 }
 
+// Llamada a una función propia: "proceso predefinido" (rectángulo con barras laterales)
+export function CallNode({ id, data }: NodeProps) {
+  const d = data as any;
+  return (
+    <div className="relative w-56 rounded-lg border-2 border-orange-400 bg-slate-900 px-6 py-2 shadow-lg">
+      <span className="absolute inset-y-0 left-3 w-px bg-orange-400" />
+      <span className="absolute inset-y-0 right-3 w-px bg-orange-400" />
+      <div className={badge}>Llamada a función</div>
+      <Label id={id} value={d.label} placeholder="ej: suma(a, b)" />
+      <InHandles />
+      <OutHandles />
+    </div>
+  );
+}
+
+// Inicio de una función: tipo, nombre y parámetros
+export function FuncionNode({ id, data }: NodeProps) {
+  const d = data as any;
+  const set = useSet(id);
+  return (
+    <div className="w-[330px] rounded-2xl border-2 border-indigo-400 bg-indigo-500/10 px-4 py-2 shadow-lg">
+      <div className={badge}>Función</div>
+      <div className="flex items-center gap-1">
+        <input className={`${inputCls} w-14`} value={d.ret ?? ''} placeholder="tipo" onChange={(e) => set({ ret: e.target.value })} />
+        <input className={`${inputCls} w-24 font-semibold`} value={d.name ?? ''} placeholder="nombre" onChange={(e) => set({ name: e.target.value })} />
+        <span className="text-slate-400">(</span>
+        <input className={`${inputCls} flex-1`} value={d.params ?? ''} placeholder="int a, int b" onChange={(e) => set({ params: e.target.value })} />
+        <span className="text-slate-400">)</span>
+      </div>
+      <Handle id="b" type="source" position={Position.Bottom} style={hs} />
+    </div>
+  );
+}
+
+// Fin de una función con valor devuelto
+export function RetornoNode({ id, data }: NodeProps) {
+  const d = data as any;
+  return (
+    <div className="flex w-[150px] items-center gap-2 rounded-full border-2 border-rose-400 bg-rose-500/10 px-4 py-2">
+      <span className="text-sm font-semibold text-rose-200">return</span>
+      <Label id={id} value={d.label} placeholder="valor" />
+      <InHandles />
+    </div>
+  );
+}
+
 export const nodeTypes = {
   start: StartNode,
   end: EndNode,
   process: ProcessNode,
+  call: CallNode,
+  funcion: FuncionNode,
+  retorno: RetornoNode,
   variable: VariableNode,
   entrada: EntradaNode,
   salida: SalidaNode,

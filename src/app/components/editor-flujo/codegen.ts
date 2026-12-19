@@ -6,7 +6,6 @@ export type Lang = 'c' | 'java' | 'python' | 'javascript';
 export interface GNode { id: string; type?: string; data: any }
 export interface GEdge { id: string; source: string; target: string; sourceHandle?: string | null }
 
-
 export const LANG_EXT: Record<Lang, string> = { c: 'c', java: 'java', python: 'py', javascript: 'js' };
 export const VTYPES = ['int', 'float', 'double', 'char', 'String'];
 
@@ -22,6 +21,7 @@ export type Line = {
   fmt?: string;       // output: d | f | s | c
   nl?: boolean;       // output: salto de línea
   declare?: boolean;  // assign: se declara en este mismo lugar
+  call?: boolean;     // llamada a una función propia (se dibuja como "proceso predefinido")
 };
 
 export type Stmt =
@@ -30,7 +30,11 @@ export type Stmt =
   | { t: 'while'; cond: string; body: Stmt[] }
   | { t: 'dowhile'; cond: string; body: Stmt[] }
   | { t: 'for'; init: string; cond: string; update: string; body: Stmt[] }
-  | { t: 'switch'; expr: string; cases: { label: string; body: Stmt[] }[]; def?: Stmt[] };
+  | { t: 'switch'; expr: string; cases: { label: string; body: Stmt[] }[]; def?: Stmt[] }
+  | { t: 'return'; value: string };
+
+// Una función definida por el usuario (aparte de main)
+export interface FuncDef { name: string; ret: string; params: string; body: Stmt[] }
 
 /* ───────────── Helpers de traducción ───────────── */
 
@@ -200,6 +204,10 @@ function render(stmts: Stmt[], L: Lang, ind: number): string[] {
         }
         break;
 
+      case 'return':
+        o.push(`${p}return${s.value ? ' ' + (py ? toPy(s.value) : s.value) : ''}${py ? '' : ';'}`);
+        break;
+
       case 'switch':
         if (py) {
           s.cases.forEach((c, i) =>
@@ -227,8 +235,8 @@ function render(stmts: Stmt[], L: Lang, ind: number): string[] {
 
 // Decide qué variables se declaran "en el lugar" (asignaciones del nivel principal)
 // y cuáles arriba de todo (leídas por teclado, asignadas dentro de ciclos, etc.)
-function planDeclarations(body: Stmt[]) {
-  const seen = new Set<string>();
+function planDeclarations(body: Stmt[], known: string[] = []) {
+  const seen = new Set<string>(known);
   const implicit = new Set<string>();
   const top = new Map<string, string>();
   let usesString = false;
@@ -236,6 +244,8 @@ function planDeclarations(body: Stmt[]) {
 
   const scanRaw = (raw: string) =>
     raw.split(';').forEach((part) => {
+      const pm = part.trim().match(/^(?:int|float|double|char|long|String|boolean)\s*\*+\s*([A-Za-z_]\w*)/);
+      if (pm) { seen.add(pm[1]); return; }
       const m = part.trim().match(/^(?:(int|float|double|char|long|String|boolean)\s+)?([A-Za-z_]\w*)\s*=(?!=)/);
       if (!m) return;
       if (m[1]) { seen.add(m[2]); return; }
@@ -297,7 +307,7 @@ function declLines(top: Map<string, string>, L: Lang, ind: number): string[] {
 /* ───────────── Nodo → instrucción ───────────── */
 
 // Tipos de nodo que representan una instrucción simple
-const LINE_TYPES = new Set(['process', 'variable', 'entrada', 'salida', 'documento']);
+const LINE_TYPES = new Set(['process', 'call', 'variable', 'entrada', 'salida', 'documento']);
 
 function nodeToLine(n: GNode): Line {
   const d = n.data ?? {};
@@ -328,7 +338,9 @@ function nodeToLine(n: GNode): Line {
 export function generateCode(nodes: GNode[], edges: GEdge[], lang: Lang) {
   const warnings: string[] = [];
   const start = nodes.find((n) => n.type === 'start');
-  if (!start) return { code: '// Agregá un nodo "Inicio" para generar código', warnings };
+  const fnNodes = nodes.filter((n) => n.type === 'funcion');
+  if (!start && !fnNodes.length) return { code: '// Agregá un nodo "Inicio" para generar código', warnings };
+  const roots = [...(start ? [start] : []), ...fnNodes];
 
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const out = new Map<string, GEdge[]>();
@@ -349,7 +361,7 @@ export function generateCode(nodes: GNode[], edges: GEdge[], lang: Lang) {
     }
     state.set(id, 2);
   };
-  dfs(start.id);
+  roots.forEach((r) => { if (!state.get(r.id)) dfs(r.id); });
 
   const backIn = new Map<string, GEdge[]>();
   edges.forEach((e) => {
@@ -441,10 +453,15 @@ export function generateCode(nodes: GNode[], edges: GEdge[], lang: Lang) {
 
       switch (n.type) {
         case 'start':
+        case 'funcion':
           cur = nextOf(cur);
           break;
 
         case 'end':
+          return res;
+
+        case 'retorno':
+          res.push({ t: 'return', value: label });
           return res;
 
         case 'decision': {
@@ -507,29 +524,97 @@ export function generateCode(nodes: GNode[], edges: GEdge[], lang: Lang) {
     return res;
   };
 
-  const body = walk(start.id, new Set());
+  const body: Stmt[] = start ? walk(start.id, new Set()) : [];
+  const funcs: FuncDef[] = fnNodes.map((f) => ({
+    name: String(f.data?.name ?? '').trim() || 'funcion',
+    ret: String(f.data?.ret ?? 'void').trim() || 'void',
+    params: String(f.data?.params ?? '').trim(),
+    body: walk(f.id, new Set()),
+  }));
 
-  const reachable = new Set(forwardOrder(start.id));
+  const reachable = new Set(roots.flatMap((r) => forwardOrder(r.id)));
   const loose = nodes.filter((n) => !reachable.has(n.id)).length;
-  if (loose) warnings.push(`${loose} nodo(s) no están conectados al Inicio y se ignoran.`);
+  if (loose) warnings.push(`${loose} nodo(s) no están conectados a un Inicio o a una Función y se ignoran.`);
 
-  // 3) Declaración de variables
-  const { top, usesString, usesInput } = planDeclarations(body);
+  // 3) Declaración de variables (main y cada función por separado)
+  const mainPlan = planDeclarations(body);
+  const plans = funcs.map((f) => planDeclarations(f.body, paramNames(f.params)));
+  const usesString = mainPlan.usesString || plans.some((p) => p.usesString);
+  const usesInput = mainPlan.usesInput || plans.some((p) => p.usesInput);
 
   // 4) Armar el programa completo
   const lines: string[] = [];
+
   if (lang === 'c') {
+    const mainLines = [...declLines(mainPlan.top, lang, 1), ...render(body, lang, 1)];
+    const fnLines = funcs.map((f, i) => funcLines(f, plans[i], lang));
+    const all = [...mainLines, ...fnLines.flat()].join('\n');
     lines.push('#include <stdio.h>');
-    if (usesString) lines.push('#include <string.h>');
-    lines.push('', 'int main() {', ...declLines(top, lang, 1), ...render(body, lang, 1), '    return 0;', '}');
+    if (/\b(rand|srand|malloc|free|atoi|exit)\s*\(/.test(all)) lines.push('#include <stdlib.h>');
+    if (usesString || /\b(strcpy|strlen|strcmp|strcat)\s*\(/.test(all)) lines.push('#include <string.h>');
+    if (/\btime\s*\(/.test(all)) lines.push('#include <time.h>');
+    if (/\b(sqrt|pow|sin|cos|fabs|floor|ceil)\s*\(/.test(all)) lines.push('#include <math.h>');
+    lines.push('');
+    if (funcs.length) lines.push(...funcs.map((f) => `${f.ret} ${f.name}(${f.params});`), '');
+    lines.push('int main() {', ...mainLines, '    return 0;', '}');
+    fnLines.forEach((fl) => lines.push('', ...fl));
   } else if (lang === 'java') {
-    if (usesInput) lines.push('import java.util.Scanner;', '');
-    lines.push('public class Main {', '    public static void main(String[] args) {');
-    if (usesInput) lines.push('        Scanner sc = new Scanner(System.in);');
-    lines.push(...declLines(top, lang, 2), ...render(body, lang, 2), '    }', '}');
+    lines.push(...(usesInput ? ['import java.util.Scanner;', ''] : []), 'public class Main {');
+    if (usesInput && funcs.length) lines.push('    static Scanner sc = new Scanner(System.in);', '');
+    lines.push('    public static void main(String[] args) {');
+    if (usesInput && !funcs.length) lines.push('        Scanner sc = new Scanner(System.in);');
+    lines.push(...declLines(mainPlan.top, lang, 2), ...render(body, lang, 2), '    }');
+    funcs.forEach((f, i) => lines.push('', ...funcLines(f, plans[i], lang)));
+    lines.push('}');
+  } else if (lang === 'python') {
+    funcs.forEach((f, i) => lines.push(...funcLines(f, plans[i], lang), ''));
+    lines.push(...render(body, lang, 0));
   } else {
-    lines.push(...declLines(top, lang, 0), ...render(body, lang, 0));
+    funcs.forEach((f, i) => lines.push(...funcLines(f, plans[i], lang), ''));
+    lines.push(...declLines(mainPlan.top, lang, 0), ...render(body, lang, 0));
   }
 
   return { code: lines.join('\n'), warnings };
+}
+
+/* ───────────── Funciones ───────────── */
+
+// "int cual, int *z"  →  ["cual", "z"]
+function paramNames(raw: string): string[] {
+  return raw
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => p.match(/([A-Za-z_]\w*)\s*(?:\[\s*\])?\s*$/)?.[1] ?? p);
+}
+
+// Java no tiene punteros: se quitan los * y &
+function javaParams(raw: string): string {
+  return raw
+    .split(',')
+    .map((p) => p.replace(/[*&]/g, ' ').replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join(', ');
+}
+
+function funcLines(f: FuncDef, plan: ReturnType<typeof planDeclarations>, L: Lang): string[] {
+  const names = paramNames(f.params);
+  if (L === 'python') {
+    const b = render(f.body, L, 1);
+    if (!b.length) b.push('    pass');
+    return [`def ${f.name}(${names.join(', ')}):`, ...b];
+  }
+  if (L === 'javascript') {
+    return [`function ${f.name}(${names.join(', ')}) {`, ...declLines(plan.top, L, 1), ...render(f.body, L, 1), '}'];
+  }
+  if (L === 'java') {
+    const ret = f.ret.replace(/\*/g, '').trim() || 'void';
+    return [
+      `    static ${ret} ${f.name}(${javaParams(f.params)}) {`,
+      ...declLines(plan.top, L, 2),
+      ...render(f.body, L, 2),
+      '    }',
+    ];
+  }
+  return [`${f.ret} ${f.name}(${f.params}) {`, ...declLines(plan.top, L, 1), ...render(f.body, L, 1), '}'];
 }

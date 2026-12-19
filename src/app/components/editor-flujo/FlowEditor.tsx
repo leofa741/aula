@@ -1,3 +1,4 @@
+// components/editor-flujo/FlowEditor.tsx
 'use client';
 
 import '@xyflow/react/dist/style.css';
@@ -28,10 +29,10 @@ import { AdjustableEdge } from './AdjustableEdge';
 import { TEMPLATES, edgeBase } from './templates';
 import { generateCode, LANG_EXT, type Lang } from './codegen';
 import { parseCode } from './parser';
-import { stmtsToGraph } from './layout';
-import DiagramaPaymentModal from './DiagramaPaymentModal';
-// ✅ NUEVO: Importamos el modal de pago manual
-
+import { programToGraph } from './layout';
+import { PAYWALL } from './paywall.config';
+import { DEMO_KEY, PENDING_KEY, hasPaid, startCheckout } from './payment';
+import PaywallModal from './PaywallModal';
 
 const edgeTypes = { adjustable: AdjustableEdge };
 
@@ -45,6 +46,9 @@ const PALETTE = [
   { type: 'entrada', label: 'Entrada (elegís qué hace)', data: { mode: 'teclado', vtype: 'int', name: 'x' } },
   { type: 'salida', label: 'Salida', data: { label: 'x', fmt: 'd', nl: true } },
   { type: 'documento', label: 'Documento', data: { label: '"Hola"', fmt: 'd', nl: true } },
+  { type: 'call', label: 'Llamada a función', data: { label: 'suma(a, b)' } },
+  { type: 'funcion', label: 'Función (inicio)', data: { ret: 'int', name: 'suma', params: 'int a, int b' } },
+  { type: 'retorno', label: 'Retorno (return)', data: { label: 'resultado' } },
   { type: 'decision', label: 'Decisión / Condición', data: { label: 'x > 0' } },
   { type: 'switch', label: 'Switch', data: { label: 'x', cases: ['1', '2'] } },
 ];
@@ -62,7 +66,6 @@ const newId = () => `n${counter++}`;
 function Editor() {
   const { status } = useSession();
   const router = useRouter();
-  
   useEffect(() => {
     if (status === 'unauthenticated') router.push('/login');
   }, [status, router]);
@@ -73,40 +76,19 @@ function Editor() {
   const [lang, setLang] = useState<Lang>('c');
   const [copied, setCopied] = useState(false);
 
+  // De dónde viene el diagrama actual. Solo el que sale de código del alumno se cobra al descargar.
   const [origin, setOrigin] = useState<'template' | 'manual' | 'code'>('template');
 
+  // Subir / pegar código
   const [showCode, setShowCode] = useState(false);
   const [codeText, setCodeText] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // ✅ NUEVO: Estados para el sistema de créditos
-  const [creditos, setCreditos] = useState(0);
-  const [loadingCreditos, setLoadingCreditos] = useState(true);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [consumiendo, setConsumiendo] = useState(false);
-
-  // ✅ NUEVO: Obtener créditos al cargar la página
-  useEffect(() => {
-    const fetchCreditos = async () => {
-      if (status === 'authenticated') {
-        try {
-          const res = await fetch('/api/usuario/creditos');
-          if (res.ok) {
-            const data = await res.json();
-            setCreditos(data.creditosDiagramas ?? 0);
-          }
-        } catch (error) {
-          console.error('Error al cargar créditos:', error);
-        } finally {
-          setLoadingCreditos(false);
-        }
-      } else {
-        setLoadingCreditos(false);
-      }
-    };
-    fetchCreditos();
-  }, [status]);
+  // Pago
+  const [showPay, setShowPay] = useState(false);
+  const [payBusy, setPayBusy] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const { code, warnings } = useMemo(
     () => generateCode(nodes as any, edges as any, lang),
@@ -114,6 +96,7 @@ function Editor() {
   );
 
   /* ───── Edición del diagrama ───── */
+
   const onConnect = useCallback(
     (c: Connection) => {
       const label = c.sourceHandle === 'yes' ? 'Sí' : c.sourceHandle === 'no' ? 'No' : undefined;
@@ -124,14 +107,19 @@ function Editor() {
 
   const addNode = (i: number, pos?: { x: number; y: number }) => {
     const item = PALETTE[i];
-    const position = pos ?? screenToFlowPosition({
-      x: window.innerWidth / 2 - 90 + Math.random() * 60,
-      y: window.innerHeight / 2 - 40 + Math.random() * 60,
-    });
+    const position =
+      pos ??
+      screenToFlowPosition({
+        x: window.innerWidth / 2 - 90 + Math.random() * 60,
+        y: window.innerHeight / 2 - 40 + Math.random() * 60,
+      });
     setNodes((ns) => [...ns, { id: newId(), type: item.type, position, data: { ...item.data } }]);
   };
 
-  const onDragOver = (e: DragEvent) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; };
+  const onDragOver = (e: DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     const i = Number(e.dataTransfer.getData('application/flow-item'));
@@ -158,19 +146,21 @@ function Editor() {
   };
 
   /* ───── Código → diagrama ───── */
+
   const convertCode = (src: string) => {
     if (!src.trim()) {
       setMsg({ ok: false, text: 'Pegá o subí un código primero.' });
       return;
     }
-    const { stmts, warnings: w } = parseCode(src);
-    if (!stmts.length) {
+    const { main, functions, warnings: w } = parseCode(src);
+    if (!main.length && !functions.length) {
       setMsg({ ok: false, text: 'No encontré instrucciones para dibujar. Revisá que sea código C, C++, Java o JavaScript.' });
       return;
     }
-    applyGraph(stmtsToGraph(stmts));
+    applyGraph(programToGraph(main, functions));
     setOrigin('code');
-    setMsg({ ok: true, text: w.length ? `Diagrama generado. Avisos: ${w.join(' ')}` : 'Diagrama generado desde tu código.' });
+    const info = functions.length ? ` Se dibujaron main y ${functions.length} función(es): ${functions.map((f) => f.name).join(', ')}.` : '';
+    setMsg({ ok: true, text: `Diagrama generado desde tu código.${info}${w.length ? ` Avisos: ${w.join(' ')}` : ''}` });
   };
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -191,7 +181,8 @@ function Editor() {
     convertCode(src);
   };
 
-  /* ───── Diagrama → imagen ───── */
+  /* ───── Diagrama → imagen (con cobro) ───── */
+
   const exportPng = useCallback(async () => {
     const viewport = document.querySelector('.react-flow__viewport') as HTMLElement | null;
     const all = getNodes();
@@ -213,7 +204,9 @@ function Editor() {
           height: `${h}px`,
           transform: `translate(${pad - b.x}px, ${pad - b.y}px) scale(1)`,
         },
-        filter: (n) => !(n instanceof HTMLElement && (n.classList.contains('react-flow__handle') || n.classList.contains('flow-ui'))),
+        // No dibujar los puntos de conexión ni los puntos de arrastre de las flechas
+        filter: (n) =>
+          !(n instanceof HTMLElement && (n.classList.contains('react-flow__handle') || n.classList.contains('flow-ui'))),
       });
       const a = document.createElement('a');
       a.href = url;
@@ -224,54 +217,62 @@ function Editor() {
     }
   }, [getNodes]);
 
-  // ✅ NUEVO: Lógica de descarga con consumo de créditos
   const onDownloadDiagram = async () => {
     if (!nodes.length) return;
-    
-    // Si no viene de código, es gratis siempre
-    if (origin !== 'code') {
-      return exportPng();
+    // Ejemplos y diagramas armados a mano: descarga libre. Solo se cobra lo generado desde código del alumno.
+    if (!PAYWALL.enabled || origin !== 'code') return exportPng();
+    if (await hasPaid()) return exportPng();
+    setPayError(null);
+    setShowPay(true);
+  };
+
+  const onPay = async () => {
+    setPayBusy(true);
+    setPayError(null);
+    try {
+      // Guardamos el diagrama: al volver de la pasarela la página se recarga
+      sessionStorage.setItem(PENDING_KEY, JSON.stringify({ nodes, edges, origin }));
+      await startCheckout();
+    } catch (e: any) {
+      sessionStorage.removeItem(PENDING_KEY);
+      setPayError(e.message || 'No se pudo iniciar el pago.');
+    } finally {
+      setPayBusy(false);
     }
+  };
 
-    // Si viene de código, verificamos créditos
-    if (creditos > 0) {
-      setConsumiendo(true);
-      try {
-        // 1. Intentar consumir 1 crédito en el servidor
-        const res = await fetch('/api/diagramas/consumir', { method: 'POST' });
-        const data = await res.json();
+  const onSimulate = () => {
+    sessionStorage.setItem(DEMO_KEY, '1');
+    setShowPay(false);
+    exportPng();
+  };
 
-        if (res.ok) {
-          // 2. Si salió bien, actualizamos el estado local y descargamos
-          setCreditos(data.creditosRestantes);
-          exportPng();
-        } else {
-          // 3. Si el servidor dice que no hay créditos, mostramos el modal
-          setShowPaymentModal(true);
-        }
-      } catch (error) {
-        console.error('Error al consumir crédito:', error);
-        setMsg({ ok: false, text: 'Error de conexión al verificar créditos.' });
-      } finally {
-        setConsumiendo(false);
+  // Al volver de la pasarela: se restaura el diagrama y, si el pago está confirmado, se descarga
+  useEffect(() => {
+    const raw = sessionStorage.getItem(PENDING_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(PENDING_KEY);
+    try {
+      const g = JSON.parse(raw);
+      if (Array.isArray(g.nodes) && Array.isArray(g.edges)) {
+        applyGraph(g);
+        setOrigin('code'); // solo los diagramas generados desde código pasan por el pago
       }
-    } else {
-      // Sin créditos, mostramos el modal de pago directamente
-      setShowPaymentModal(true);
+    } catch {
+      /* ignorar */
     }
-  };
-
-  // ✅ NUEVO: Callback cuando el modal se cierra o envía exitosamente
-  const handleModalSuccess = () => {
-    // Recargamos los créditos desde el servidor por si el admin lo aprobó rápido
-    setLoadingCreditos(true);
-    fetch('/api/usuario/creditos')
-      .then(res => res.ok ? res.json() : { creditosDiagramas: 0 })
-      .then(data => setCreditos(data.creditosDiagramas ?? 0))
-      .finally(() => setLoadingCreditos(false));
-  };
+    if (new URLSearchParams(window.location.search).get('pago')) {
+      window.history.replaceState(null, '', window.location.pathname);
+      (async () => {
+        if (await hasPaid()) setTimeout(() => exportPng(), 700);
+        else setMsg({ ok: false, text: 'Todavía no se acreditó el pago. Probá de nuevo en unos minutos.' });
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* ───── Código generado ───── */
+
   const copy = async () => {
     await navigator.clipboard.writeText(code);
     setCopied(true);
@@ -290,6 +291,7 @@ function Editor() {
   const btn = 'flex items-center gap-1 rounded-lg border px-3 py-1 text-xs';
 
   return (
+    // Ajustá "pt-20" según la altura de tu navbar
     <div className="flex h-screen flex-col bg-slate-950 pt-20 text-white">
       {/* Barra superior */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-2">
@@ -315,33 +317,14 @@ function Editor() {
           >
             <FaCode /> Código → diagrama
           </button>
-          
-          {/* ✅ NUEVO: Botón dinámico con contador de créditos */}
           <button
             onClick={onDownloadDiagram}
-            disabled={!nodes.length || loadingCreditos || consumiendo}
-            title={
-              origin === 'code' 
-                ? (creditos > 0 ? `Te quedan ${creditos} descarga(s) de código` : 'Requiere activar pack de descargas') 
-                : 'Descarga gratuita'
-            }
-            className={`${btn} ${
-              origin === 'code' && creditos === 0
-                ? 'border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20' 
-                : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
-            } disabled:opacity-40 disabled:cursor-not-allowed transition-all`}
+            disabled={!nodes.length}
+            title={origin === 'code' ? 'Diagrama generado desde tu código: la descarga tiene costo' : 'Descarga gratuita'}
+            className={`${btn} border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-40`}
           >
-            {loadingCreditos || consumiendo ? (
-              <span className="animate-pulse">Procesando...</span>
-            ) : origin === 'code' && creditos === 0 ? (
-              <><FaLock /> Activar Pack (5 descargas)</>
-            ) : origin === 'code' ? (
-              <><FaImage /> Descargar ({creditos})</>
-            ) : (
-              <><FaImage /> Descargar diagrama</>
-            )}
+            {origin === 'code' ? <FaLock /> : <FaImage />} Descargar diagrama
           </button>
-
           <button onClick={clearAll} className={`${btn} border-slate-700 text-slate-300 hover:bg-slate-800`}>
             <FaTrash /> Limpiar
           </button>
@@ -378,8 +361,16 @@ function Editor() {
           {msg && <p className={`mt-2 text-xs ${msg.ok ? 'text-emerald-300' : 'text-amber-300'}`}>{msg.text}</p>}
         </div>
       )}
-      <input ref={fileRef} type="file" accept=".c,.cpp,.cc,.h,.java,.js,.ts,.txt" className="hidden" onChange={onFile} />
-      {!showCode && msg && <p className={`px-4 py-1 text-xs ${msg.ok ? 'text-emerald-300' : 'text-amber-300'}`}>{msg.text}</p>}
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".c,.cpp,.cc,.h,.java,.js,.ts,.txt"
+        className="hidden"
+        onChange={onFile}
+      />
+      {!showCode && msg && (
+        <p className={`px-4 py-1 text-xs ${msg.ok ? 'text-emerald-300' : 'text-amber-300'}`}>{msg.text}</p>
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Paleta */}
@@ -401,6 +392,9 @@ function Editor() {
           <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
             • <b>Decisión</b>: salida <span className="text-emerald-300">Sí</span> abajo, <span className="text-rose-300">No</span> a la derecha.
             <br />• Para un <b>for</b>: Inicialización → Decisión → … → Actualización → vuelve a la Decisión.
+            <br />• Para <b>do-while</b>: la Decisión vuelve al primer nodo del cuerpo.
+            <br />• <b>Entrada</b>: elegís si lee del teclado, asigna un valor o es código libre.
+            <br />• Arrastrá el punto violeta de una flecha para moverla de costado (doble clic: restablecer).
             <br />• Seleccioná y presioná <kbd>Supr</kbd> para borrar.
           </p>
         </aside>
@@ -433,31 +427,40 @@ function Editor() {
               <button
                 key={l.id}
                 onClick={() => setLang(l.id)}
-                className={`rounded-md px-3 py-1 text-xs ${lang === l.id ? 'bg-violet-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
+                className={`rounded-md px-3 py-1 text-xs ${
+                  lang === l.id ? 'bg-violet-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
               >
                 {l.label}
               </button>
             ))}
-            <button onClick={copy} className="ml-auto rounded-md bg-slate-800 p-2 text-xs hover:bg-slate-700" title="Copiar código"><FaCopy /></button>
-            <button onClick={downloadCode} className="rounded-md bg-slate-800 p-2 text-xs hover:bg-slate-700" title="Descargar código"><FaDownload /></button>
+            <button onClick={copy} className="ml-auto rounded-md bg-slate-800 p-2 text-xs hover:bg-slate-700" title="Copiar código">
+              <FaCopy />
+            </button>
+            <button onClick={downloadCode} className="rounded-md bg-slate-800 p-2 text-xs hover:bg-slate-700" title="Descargar código">
+              <FaDownload />
+            </button>
           </div>
           {copied && <div className="bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">¡Copiado!</div>}
           {warnings.length > 0 && (
             <ul className="space-y-1 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
-              {[...new Set(warnings)].map((w, i) => <li key={i}>⚠ {w}</li>)}
+              {[...new Set(warnings)].map((w, i) => (
+                <li key={i}>⚠ {w}</li>
+              ))}
             </ul>
           )}
           <pre className="flex-1 overflow-auto p-4 font-mono text-[13px] leading-relaxed text-emerald-200">{code}</pre>
         </aside>
       </div>
 
-      {/* ✅ NUEVO: Renderizado del Modal de Pago Manual */}
-      {showPaymentModal && (
-        <DiagramaPaymentModal
-          onClose={() => setShowPaymentModal(false)} 
-          onSuccess={handleModalSuccess} 
-        />
-      )}
+      <PaywallModal
+        open={showPay}
+        busy={payBusy}
+        error={payError}
+        onClose={() => setShowPay(false)}
+        onPay={onPay}
+        onSimulate={onSimulate}
+      />
     </div>
   );
 }

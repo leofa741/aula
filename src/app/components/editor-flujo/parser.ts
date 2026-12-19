@@ -2,7 +2,7 @@
 // Lee código estilo C (C, C++, Java, JavaScript) y lo convierte en el árbol de instrucciones
 // que usan el generador de código y el armado automático del diagrama.
 
-import type { Line, Stmt } from './codegen';
+import type { FuncDef, Line, Stmt } from './codegen';
 
 /* ───────────── Utilidades de texto ───────────── */
 
@@ -100,6 +100,47 @@ const guessType = (v: string) =>
 const specType = (spec: string): string | undefined =>
   ({ d: 'int', i: 'int', u: 'int', f: 'float', lf: 'double', c: 'char', s: 'String' } as Record<string, string>)[spec];
 
+const cleanRet = (r: string) =>
+  r
+    .replace(/\b(public|private|protected|static|final|extern|inline|function|async|const|unsigned|signed)\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+interface FnInfo { ret: string; params: string }
+interface RawFn { name: string; ret: string; params: string; body: string; full: string }
+
+/* ───────────── Búsqueda de funciones (nivel superior) ───────────── */
+
+function scanTop(code: string, out: RawFn[], globals: string[]) {
+  let segStart = 0;
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i];
+    if (c === '"' || c === "'") { i = skipQuoted(code, i); continue; }
+    if (c === '{') {
+      const header = code.slice(segStart, i).trim();
+      const e = matchClose(code, i);
+      const end = e < 0 ? code.length - 1 : e;
+      const isType = /\b(class|interface|namespace|enum|struct|union)\b/.test(header) && !/\)\s*$/.test(header);
+      if (isType) {
+        if (/\b(class|interface|namespace)\b/.test(header)) scanTop(code.slice(i + 1, end), out, globals);
+      } else {
+        const m = header.match(/^([\s\S]*?)\b([A-Za-z_]\w*)\s*\(([\s\S]*)\)\s*(?:throws[\w\s,.]+)?$/);
+        if (m && !['if', 'while', 'for', 'switch', 'catch'].includes(m[2])) {
+          out.push({ name: m[2], ret: m[1], params: m[3].trim(), body: code.slice(i + 1, end), full: code.slice(segStart, end + 1) });
+        }
+      }
+      i = end;
+      segStart = i + 1;
+      continue;
+    }
+    if (c === ';') {
+      const seg = code.slice(segStart, i).trim();
+      if (seg && !seg.includes('(')) globals.push(seg);
+      segStart = i + 1;
+    }
+  }
+}
+
 /* ───────────── Parser ───────────── */
 
 class Parser {
@@ -108,10 +149,66 @@ class Parser {
   sw = 0; // profundidad de switch (para ignorar los break)
   warnings: string[];
   types = new Map<string, string>(); // tipo de cada variable declarada
+  fns: Map<string, FnInfo>;           // funciones definidas por el usuario
+  tmp = new Map<string, number>();    // contador de variables temporales por función
 
-  constructor(s: string, warnings: string[]) {
+  constructor(s: string, warnings: string[], fns: Map<string, FnInfo>) {
     this.s = s;
     this.warnings = warnings;
+    this.fns = fns;
+  }
+
+  /* ───────── Llamadas a funciones propias ───────── */
+
+  // ¿el texto es exactamente una llamada a una función propia?  f(a, b)
+  callOnly(t: string): boolean {
+    const s = t.trim();
+    const m = /^([A-Za-z_]\w*)\s*\(/.exec(s);
+    if (!m || !this.fns.has(m[1])) return false;
+    return matchClose(s, s.indexOf('(')) === s.length - 1;
+  }
+
+  // Saca las llamadas que están dentro de otra expresión y las convierte en pasos previos:
+  //   printf("%d", suma(1, 2))   →   [int res_suma = suma(1, 2)]  +  printf("%d", res_suma)
+  hoist(t: string): { pre: Stmt[]; text: string } {
+    const pre: Stmt[] = [];
+    let out = '';
+    let i = 0;
+    while (i < t.length) {
+      const c = t[i];
+      if (c === '"' || c === "'") {
+        const j = skipQuoted(t, i);
+        out += t.slice(i, j + 1);
+        i = j + 1;
+        continue;
+      }
+      const m = /^[A-Za-z_]\w*/.exec(t.slice(i));
+      if (m && (i === 0 || !/[\w.]/.test(t[i - 1]))) {
+        const name = m[0];
+        let k = i + name.length;
+        while (k < t.length && /\s/.test(t[k])) k++;
+        const f = this.fns.get(name);
+        if (f && t[k] === '(') {
+          const e = matchClose(t, k);
+          const rt = cleanRet(f.ret);
+          if (e > 0 && rt && rt !== 'void' && !rt.includes('*')) {
+            const inner = this.hoist(t.slice(k + 1, e)); // llamadas dentro de los argumentos
+            pre.push(...inner.pre);
+            const n = (this.tmp.get(name) ?? 0) + 1;
+            this.tmp.set(name, n);
+            const tmpName = `res_${name}${n > 1 ? n : ''}`;
+            pre.push({ t: 'line', kind: 'process', raw: `${rt} ${tmpName} = ${name}(${inner.text})`, call: true });
+            this.types.set(tmpName, normType(rt) ?? 'int');
+            out += tmpName;
+            i = e + 1;
+            continue;
+          }
+        }
+      }
+      out += c;
+      i++;
+    }
+    return { pre, text: out };
   }
 
   ws() {
@@ -263,7 +360,7 @@ class Parser {
 
     if (w === 'if' && this.nextIs(w, '(')) {
       this.i += 2;
-      const cond = this.paren().trim();
+      const h = this.hoist(this.paren().trim());
       const then = this.body();
       this.ws();
       let els: Stmt[] = [];
@@ -271,12 +368,13 @@ class Parser {
         this.i += 4;
         els = this.body();
       }
-      return [{ t: 'if', cond, then, else: els }];
+      return [...h.pre, { t: 'if', cond: h.text, then, else: els }];
     }
 
     if (w === 'switch' && this.nextIs(w, '(')) {
       this.i += 6;
-      const expr = this.paren().trim();
+      const hx = this.hoist(this.paren().trim());
+      const expr = hx.text;
       this.ws();
       if (this.s[this.i] === '{') this.i++;
       this.sw++;
@@ -302,7 +400,14 @@ class Parser {
       if (cases.some((c) => c.body.length === 0)) {
         this.warnings.push('Hay "case" sin instrucciones (caída libre): se dibujan como casos vacíos.');
       }
-      return [{ t: 'switch', expr, cases, def }];
+      return [...hx.pre, { t: 'switch', expr, cases, def }];
+    }
+
+    if (w === 'return') {
+      const txt = this.readStmt().replace(/^return\b/, '').trim();
+      if (!txt) return [{ t: 'return', value: '' }];
+      const h = this.hoist(txt);
+      return [...h.pre, { t: 'return', value: h.text }];
     }
 
     if (w === 'break' || w === 'continue') {
@@ -354,6 +459,26 @@ class Parser {
   }
 
   simple(raw: string): Stmt[] {
+    const t = raw.trim();
+    if (!t) return [];
+    if (this.fns.size) {
+      // f(a, b);   o   x = f(a, b);   →   un solo nodo de llamada
+      const noLet = t.replace(/^(let|const|var)\s+/, '');
+      if (this.callOnly(t)) return [{ t: 'line', kind: 'process', raw: t, call: true }];
+      const lm = t.match(/^((?:[A-Za-z_]\w*[\s*]+)*[A-Za-z_]\w*\s*[-+*\/%]?=(?!=)\s*)([\s\S]+)$/);
+      if (lm && this.callOnly(lm[2])) {
+        const dm = t.match(/^(int|float|double|char)\s+(\w+)/);
+        if (dm) this.types.set(dm[2], normType(dm[1]) ?? 'int');
+        return [{ t: 'line', kind: 'process', raw: noLet, call: true }];
+      }
+      // llamada dentro de otra instrucción: se separa en un paso previo
+      const h = this.hoist(t);
+      if (h.pre.length) return [...h.pre, ...this.classify(h.text)];
+    }
+    return this.classify(t);
+  }
+
+  classify(raw: string): Stmt[] {
     let t = raw.trim();
     if (!t) return [];
     if (/^(return|using|namespace|import|package|Scanner|BufferedReader|typedef|struct|public|private)\b/.test(t)) return [];
@@ -434,6 +559,11 @@ class Parser {
       const val = mm[3]?.trim();
       const vtype = base ?? (val ? guessType(val) : 'int');
       this.types.set(name, vtype);
+      if (/^\s*\*/.test(piece)) {
+        // puntero: se muestra como un proceso (int *p  /  int *p = &x)
+        out.push({ t: 'line', kind: 'process', raw: `${kw} *${name}${val !== undefined ? ` = ${val}` : ''}` });
+        continue;
+      }
       if (arr) {
         if (val) out.push({ t: 'line', kind: 'process', raw: `${kw} ${piece.trim()}` });
         continue;
@@ -451,19 +581,51 @@ class Parser {
 
 /* ───────────── API ───────────── */
 
-export function parseCode(src: string): { stmts: Stmt[]; warnings: string[] } {
-  const warnings: string[] = [];
-  let code = stripComments(src).replace(/^\s*#.*$/gm, '');
+export interface ParsedProgram {
+  main: Stmt[];
+  functions: FuncDef[];
+  warnings: string[];
+}
 
-  // Si hay un main(), se toma solamente su contenido
-  const m = /\bmain\s*\([^)]*\)\s*\{/.exec(code);
-  if (m) {
-    const open = m.index + m[0].length - 1;
-    const close = matchClose(code, open);
-    code = code.slice(open + 1, close < 0 ? undefined : close);
+export function parseCode(src: string): ParsedProgram {
+  const warnings: string[] = [];
+  const code = stripComments(src).replace(/^\s*#.*$/gm, '');
+
+  // 1) Todas las funciones definidas (main incluida)
+  const defs: RawFn[] = [];
+  const globals: string[] = [];
+  scanTop(code, defs, globals);
+
+  const fns = new Map<string, FnInfo>();
+  defs.filter((d) => d.name !== 'main').forEach((d) => fns.set(d.name, { ret: cleanRet(d.ret), params: d.params }));
+
+  // 2) main (o, si no hay main, todo lo que quede fuera de las funciones)
+  const mainDef = defs.find((d) => d.name === 'main');
+  let mainSrc = code;
+  if (mainDef) mainSrc = mainDef.body;
+  else defs.forEach((d) => { mainSrc = mainSrc.replace(d.full, ''); });
+
+  const realGlobals = globals.filter((g) => !/^(import|package|using)\b/.test(g));
+  if (mainDef && realGlobals.length) {
+    warnings.push('Las variables globales no se dibujan: solo se dibuja el contenido de las funciones.');
   }
 
-  const p = new Parser(code, warnings);
-  const stmts = p.block();
-  return { stmts, warnings: [...new Set(warnings)] };
+  const main = new Parser(mainSrc, warnings, fns).block();
+  const last = main[main.length - 1];
+  if (last && last.t === 'return' && /^0?$/.test(last.value.trim())) main.pop(); // "return 0;" final de main
+
+  // 3) Cada función con su propio cuerpo
+  const functions: FuncDef[] = defs
+    .filter((d) => d.name !== 'main')
+    .map((d) => {
+      const p = new Parser(d.body, warnings, fns);
+      const params = /^void$/.test(d.params.trim()) ? '' : d.params.trim();
+      params.split(',').forEach((pa) => {
+        const mm = pa.trim().match(/^(.*?)\s*\**\s*([A-Za-z_]\w*)\s*(?:\[\s*\])?$/);
+        if (mm) p.types.set(mm[2], normType(mm[1].replace(/\b(const|unsigned|signed)\b/g, '').trim()) ?? 'int');
+      });
+      return { name: d.name, ret: cleanRet(d.ret) || 'void', params, body: p.block() };
+    });
+
+  return { main, functions, warnings: [...new Set(warnings)] };
 }

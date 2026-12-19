@@ -3,7 +3,7 @@
 
 import type { Edge, Node } from '@xyflow/react';
 import { edgeBase } from './templates';
-import type { Line, Stmt } from './codegen';
+import type { FuncDef, Line, Stmt } from './codegen';
 
 const GAP = 56;
 const H_DEC = 112;
@@ -12,6 +12,14 @@ const W_DEC = 192;
 const W: Record<Line['kind'], number> = { process: 176, assign: 224, read: 260, output: 240 };
 const H: Record<Line['kind'], number> = { process: 72, assign: 76, read: 104, output: 100 };
 const TYPE: Record<Line['kind'], string> = { process: 'process', assign: 'variable', read: 'entrada', output: 'salida' };
+
+// Llamada a función propia = "proceso predefinido" (rectángulo con barras laterales)
+const wLine = (s: Line) => (s.call ? 224 : W[s.kind]);
+const hLine = (s: Line) => (s.call ? 76 : H[s.kind]);
+const typeLine = (s: Line) => (s.call ? 'call' : TYPE[s.kind]);
+const W_RET = 150;
+const H_RET = 48;
+const W_FUNC = 330;
 
 const swW = (n: number) => Math.max(224, (n + 1) * 60);
 const swH = (n: number) => 124 + 34 * n;
@@ -50,7 +58,9 @@ function switchCols(s: Extract<Stmt, { t: 'switch' }>) {
 function measure(s: Stmt): Ext {
   switch (s.t) {
     case 'line':
-      return { l: W[s.kind] / 2, r: W[s.kind] / 2 };
+      return { l: wLine(s) / 2, r: wLine(s) / 2 };
+    case 'return':
+      return { l: W_RET / 2, r: W_RET / 2 };
     case 'if': {
       const a = measureSeq(s.then);
       const l = Math.max(W_DEC / 2, a.l);
@@ -129,9 +139,16 @@ function emitSeq(b: Builder, ss: Stmt[], cx: number, y: number, pending: Exit[])
 function emit(b: Builder, s: Stmt, cx: number, y: number, pending: Exit[]): Res {
   switch (s.t) {
     case 'line': {
-      const id = b.add(TYPE[s.kind], cx, y, W[s.kind], lineData(s));
+      const id = b.add(typeLine(s), cx, y, wLine(s), lineData(s));
       b.link(pending, id);
-      return { pending: [{ id, handle: 'b' }], y: y + H[s.kind] + GAP, entry: id };
+      return { pending: [{ id, handle: 'b' }], y: y + hLine(s) + GAP, entry: id };
+    }
+
+    case 'return': {
+      // termina esta rama: no queda ninguna salida pendiente
+      const id = b.add('retorno', cx, y, W_RET, { label: s.value });
+      b.link(pending, id);
+      return { pending: [], y: y + H_RET + GAP, entry: id };
     }
 
     case 'if': {
@@ -242,11 +259,34 @@ function emit(b: Builder, s: Stmt, cx: number, y: number, pending: Exit[]): Res 
 
 /* ───────────── API ───────────── */
 
-export function stmtsToGraph(stmts: Stmt[]): { nodes: Node[]; edges: Edge[] } {
+// Dibuja main y, al costado, cada función como su propio diagrama
+export function programToGraph(main: Stmt[], functions: FuncDef[] = []): { nodes: Node[]; edges: Edge[] } {
   const b = new Builder();
+
+  // main
   const s = b.add('start', 0, 0, 110, {});
-  const r = emitSeq(b, stmts, 0, 90, [{ id: s, handle: 'b' }]);
-  const e = b.add('end', 0, r.y, 110, {});
-  b.link(r.pending, e);
+  const r = emitSeq(b, main, 0, 90, [{ id: s, handle: 'b' }]);
+  if (r.pending.length) {
+    const e = b.add('end', 0, r.y, 110, {});
+    b.link(r.pending, e);
+  }
+  let cursor = measureSeq(main).r + 160;
+
+  // funciones, una al lado de otra
+  for (const f of functions) {
+    const ext = measureSeq(f.body);
+    const cx = cursor + Math.max(ext.l, W_FUNC / 2);
+    const fn = b.add('funcion', cx, 0, W_FUNC, { ret: f.ret, name: f.name, params: f.params });
+    const fr = emitSeq(b, f.body, cx, 100, [{ id: fn, handle: 'b' }]);
+    if (fr.pending.length) {
+      const e = b.add('end', cx, fr.y, 110, {});
+      b.link(fr.pending, e);
+    }
+    cursor = cx + Math.max(ext.r, W_FUNC / 2) + 160;
+  }
   return { nodes: b.nodes, edges: b.edges };
+}
+
+export function stmtsToGraph(stmts: Stmt[]) {
+  return programToGraph(stmts, []);
 }

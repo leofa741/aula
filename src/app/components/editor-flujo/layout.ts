@@ -5,13 +5,17 @@ import type { Edge, Node } from '@xyflow/react';
 import { edgeBase } from './templates';
 import type { FuncDef, Line, Stmt } from './codegen';
 
+// Forma con la que se dibujan las salidas (printf, println, cout…) al convertir código:
+//   'documento' = hoja con la base ondulada   |   'salida' = paralelogramo
+const OUTPUT_NODE: 'documento' | 'salida' = 'documento';
+
 const GAP = 56;
 const H_DEC = 112;
 const W_DEC = 192;
 
 const W: Record<Line['kind'], number> = { process: 176, assign: 224, read: 260, output: 240, comment: 260 };
-const H: Record<Line['kind'], number> = { process: 72, assign: 76, read: 104, output: 100, comment: 70 };
-const TYPE: Record<Line['kind'], string> = { process: 'process', assign: 'variable', read: 'entrada', output: 'salida', comment: 'comentario' };
+const H: Record<Line['kind'], number> = { process: 72, assign: 76, read: 104, output: 116, comment: 70 };
+const TYPE: Record<Line['kind'], string> = { process: 'process', assign: 'variable', read: 'entrada', output: OUTPUT_NODE, comment: 'comentario' };
 
 // Llamada a función propia = "proceso predefinido" (rectángulo con barras laterales)
 const wLine = (s: Line) => (s.call ? 224 : W[s.kind]);

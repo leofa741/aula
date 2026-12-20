@@ -1,4 +1,3 @@
-// components/editor-flujo/FlowEditor.tsx
 'use client';
 
 import '@xyflow/react/dist/style.css';
@@ -30,9 +29,8 @@ import { TEMPLATES, edgeBase } from './templates';
 import { generateCode, LANG_EXT, type Lang } from './codegen';
 import { parseCode } from './parser';
 import { programToGraph } from './layout';
-import { PAYWALL } from './paywall.config';
-import { DEMO_KEY, PENDING_KEY, hasPaid, startCheckout } from './payment';
-import PaywallModal from './PaywallModal';
+// ✅ NUEVO: Importamos el modal de pago manual con créditos
+import DiagramaPaymentModal from './DiagramaPaymentModal';
 
 const edgeTypes = { adjustable: AdjustableEdge };
 
@@ -87,10 +85,33 @@ function Editor() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Pago
-  const [showPay, setShowPay] = useState(false);
-  const [payBusy, setPayBusy] = useState(false);
-  const [payError, setPayError] = useState<string | null>(null);
+  // ✅ NUEVO: Estados para el sistema de créditos
+  const [creditos, setCreditos] = useState(0);
+  const [loadingCreditos, setLoadingCreditos] = useState(true);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [consumiendo, setConsumiendo] = useState(false);
+
+  // ✅ NUEVO: Obtener créditos al cargar la página
+  useEffect(() => {
+    const fetchCreditos = async () => {
+      if (status === 'authenticated') {
+        try {
+          const res = await fetch('/api/usuario/creditos');
+          if (res.ok) {
+            const data = await res.json();
+            setCreditos(data.creditosDiagramas ?? 0);
+          }
+        } catch (error) {
+          console.error('Error al cargar créditos:', error);
+        } finally {
+          setLoadingCreditos(false);
+        }
+      } else {
+        setLoadingCreditos(false);
+      }
+    };
+    fetchCreditos();
+  }, [status]);
 
   const { code, warnings } = useMemo(
     () => generateCode(nodes as any, edges as any, lang),
@@ -183,7 +204,7 @@ function Editor() {
     convertCode(src);
   };
 
-  /* ───── Diagrama → imagen (con cobro) ───── */
+  /* ───── Diagrama → imagen ───── */
 
   const exportPng = useCallback(async () => {
     const viewport = document.querySelector('.react-flow__viewport') as HTMLElement | null;
@@ -219,59 +240,52 @@ function Editor() {
     }
   }, [getNodes]);
 
+  // ✅ NUEVO: Lógica de descarga con consumo de créditos
   const onDownloadDiagram = async () => {
     if (!nodes.length) return;
-    // Ejemplos y diagramas armados a mano: descarga libre. Solo se cobra lo generado desde código del alumno.
-    if (!PAYWALL.enabled || origin !== 'code') return exportPng();
-    if (await hasPaid()) return exportPng();
-    setPayError(null);
-    setShowPay(true);
-  };
-
-  const onPay = async () => {
-    setPayBusy(true);
-    setPayError(null);
-    try {
-      // Guardamos el diagrama: al volver de la pasarela la página se recarga
-      sessionStorage.setItem(PENDING_KEY, JSON.stringify({ nodes, edges, origin }));
-      await startCheckout();
-    } catch (e: any) {
-      sessionStorage.removeItem(PENDING_KEY);
-      setPayError(e.message || 'No se pudo iniciar el pago.');
-    } finally {
-      setPayBusy(false);
+    
+    // Si no viene de código, es gratis siempre
+    if (origin !== 'code') {
+      return exportPng();
     }
-  };
 
-  const onSimulate = () => {
-    sessionStorage.setItem(DEMO_KEY, '1');
-    setShowPay(false);
-    exportPng();
-  };
+    // Si viene de código, verificamos créditos
+    if (creditos > 0) {
+      setConsumiendo(true);
+      try {
+        // 1. Intentar consumir 1 crédito en el servidor
+        const res = await fetch('/api/diagramas/consumir', { method: 'POST' });
+        const data = await res.json();
 
-  // Al volver de la pasarela: se restaura el diagrama y, si el pago está confirmado, se descarga
-  useEffect(() => {
-    const raw = sessionStorage.getItem(PENDING_KEY);
-    if (!raw) return;
-    sessionStorage.removeItem(PENDING_KEY);
-    try {
-      const g = JSON.parse(raw);
-      if (Array.isArray(g.nodes) && Array.isArray(g.edges)) {
-        applyGraph(g);
-        setOrigin('code'); // solo los diagramas generados desde código pasan por el pago
+        if (res.ok) {
+          // 2. Si salió bien, actualizamos el estado local y descargamos
+          setCreditos(data.creditosRestantes);
+          exportPng();
+        } else {
+          // 3. Si el servidor dice que no hay créditos, mostramos el modal
+          setShowPaymentModal(true);
+        }
+      } catch (error) {
+        console.error('Error al consumir crédito:', error);
+        setMsg({ ok: false, text: 'Error de conexión al verificar créditos.' });
+      } finally {
+        setConsumiendo(false);
       }
-    } catch {
-      /* ignorar */
+    } else {
+      // Sin créditos, mostramos el modal de pago directamente
+      setShowPaymentModal(true);
     }
-    if (new URLSearchParams(window.location.search).get('pago')) {
-      window.history.replaceState(null, '', window.location.pathname);
-      (async () => {
-        if (await hasPaid()) setTimeout(() => exportPng(), 700);
-        else setMsg({ ok: false, text: 'Todavía no se acreditó el pago. Probá de nuevo en unos minutos.' });
-      })();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  };
+
+  // ✅ NUEVO: Callback cuando el modal se cierra o envía exitosamente
+  const handleModalSuccess = () => {
+    // Recargamos los créditos desde el servidor por si el admin lo aprobó rápido
+    setLoadingCreditos(true);
+    fetch('/api/usuario/creditos')
+      .then(res => res.ok ? res.json() : { creditosDiagramas: 0 })
+      .then(data => setCreditos(data.creditosDiagramas ?? 0))
+      .finally(() => setLoadingCreditos(false));
+  };
 
   /* ───── Código generado ───── */
 
@@ -319,14 +333,33 @@ function Editor() {
           >
             <FaCode /> Código → diagrama
           </button>
+          
+          {/* ✅ NUEVO: Botón dinámico con contador de créditos */}
           <button
             onClick={onDownloadDiagram}
-            disabled={!nodes.length}
-            title={origin === 'code' ? 'Diagrama generado desde tu código: la descarga tiene costo' : 'Descarga gratuita'}
-            className={`${btn} border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-40`}
+            disabled={!nodes.length || loadingCreditos || consumiendo}
+            title={
+              origin === 'code' 
+                ? (creditos > 0 ? `Te quedan ${creditos} descarga(s) de código` : 'Requiere activar pack de descargas') 
+                : 'Descarga gratuita'
+            }
+            className={`${btn} ${
+              origin === 'code' && creditos === 0
+                ? 'border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20' 
+                : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
+            } disabled:opacity-40 disabled:cursor-not-allowed transition-all`}
           >
-            {origin === 'code' ? <FaLock /> : <FaImage />} Descargar diagrama
+            {loadingCreditos || consumiendo ? (
+              <span className="animate-pulse">Procesando...</span>
+            ) : origin === 'code' && creditos === 0 ? (
+              <><FaLock /> Activar Pack (5 descargas)</>
+            ) : origin === 'code' ? (
+              <><FaImage /> Descargar ({creditos})</>
+            ) : (
+              <><FaImage /> Descargar diagrama</>
+            )}
           </button>
+          
           <button onClick={clearAll} className={`${btn} border-slate-700 text-slate-300 hover:bg-slate-800`}>
             <FaTrash /> Limpiar
           </button>
@@ -456,14 +489,13 @@ function Editor() {
         </aside>
       </div>
 
-      <PaywallModal
-        open={showPay}
-        busy={payBusy}
-        error={payError}
-        onClose={() => setShowPay(false)}
-        onPay={onPay}
-        onSimulate={onSimulate}
-      />
+      {/* ✅ NUEVO: Renderizado del Modal de Pago Manual */}
+      {showPaymentModal && (
+        <DiagramaPaymentModal
+          onClose={() => setShowPaymentModal(false)} 
+          onSuccess={handleModalSuccess} 
+        />
+      )}
     </div>
   );
 }

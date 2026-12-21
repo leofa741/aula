@@ -21,7 +21,7 @@ import { toPng } from 'html-to-image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { FaArrowLeft, FaCode, FaCopy, FaDownload, FaFileUpload, FaImage, FaLock, FaTrash } from 'react-icons/fa';
+import { FaArrowLeft, FaCode, FaCopy, FaDownload, FaFileUpload, FaImage, FaLock, FaTrash, FaSave } from 'react-icons/fa';
 
 import { nodeTypes } from './nodes';
 import { AdjustableEdge } from './AdjustableEdge';
@@ -29,7 +29,6 @@ import { TEMPLATES, edgeBase } from './templates';
 import { generateCode, LANG_EXT, type Lang } from './codegen';
 import { parseCode } from './parser';
 import { programToGraph } from './layout';
-// ✅ NUEVO: Importamos el modal de pago manual con créditos
 import DiagramaPaymentModal from './DiagramaPaymentModal';
 
 const edgeTypes = { adjustable: AdjustableEdge };
@@ -63,6 +62,9 @@ const LANGS: { id: Lang; label: string }[] = [
 let counter = 1000;
 const newId = () => `n${counter++}`;
 
+// Clave para guardar en el navegador
+const STORAGE_KEY = 'flow-editor-draft';
+
 function Editor() {
   const { status } = useSession();
   const router = useRouter();
@@ -76,23 +78,58 @@ function Editor() {
   const [lang, setLang] = useState<Lang>('c');
   const [copied, setCopied] = useState(false);
 
-  // De dónde viene el diagrama actual. Solo el que sale de código del alumno se cobra al descargar.
   const [origin, setOrigin] = useState<'template' | 'manual' | 'code'>('template');
 
-  // Subir / pegar código
   const [showCode, setShowCode] = useState(false);
   const [codeText, setCodeText] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // ✅ NUEVO: Estados para el sistema de créditos
   const [creditos, setCreditos] = useState(0);
   const [loadingCreditos, setLoadingCreditos] = useState(true);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [consumiendo, setConsumiendo] = useState(false);
 
-  // ✅ NUEVO: Obtener créditos al cargar la página
+  // ──────────────────────────────────────────────────────────────
+  // 1. RESTAURAR BORRADOR DESDE LOCALSTORAGE AL CARGAR
+  // ──────────────────────────────────────────────────────────────
   useEffect(() => {
+    const savedDraft = localStorage.getItem(STORAGE_KEY);
+    if (savedDraft) {
+      try {
+        const draft = JSON.parse(savedDraft);
+        if (draft.codeText) setCodeText(draft.codeText);
+        if (typeof draft.showCode === 'boolean') setShowCode(draft.showCode);
+        if (draft.origin) setOrigin(draft.origin);
+        if (draft.nodes && draft.nodes.length > 0) setNodes(draft.nodes);
+        if (draft.edges && draft.edges.length > 0) setEdges(draft.edges);
+      } catch (e) {
+        console.error('Error al cargar el borrador:', e);
+      }
+    }
+  }, []);
+
+  // ──────────────────────────────────────────────────────────────
+  // 2. GUARDAR BORRADOR EN LOCALSTORAGE CADA VEZ QUE CAMBIA
+  // ──────────────────────────────────────────────────────────────
+  useEffect(() => {
+    const draft = {
+      codeText,
+      showCode,
+      origin,
+      // Guardamos solo lo esencial de nodos y bordes para no inflar el localStorage
+      nodes: nodes.map(({ id, type, position, data }) => ({ id, type, position, data })),
+      edges: edges.map(({ id, source, target, sourceHandle, targetHandle, label }) => ({ id, source, target, sourceHandle, targetHandle, label })),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+  }, [codeText, showCode, origin, nodes, edges]);
+
+  // ──────────────────────────────────────────────────────────────
+  // 3. OBTENER CRÉDITOS Y SONDEO AUTOMÁTICO (POLLING)
+  // ──────────────────────────────────────────────────────────────
+  useEffect(() => {
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
     const fetchCreditos = async () => {
       if (status === 'authenticated') {
         try {
@@ -110,15 +147,40 @@ function Editor() {
         setLoadingCreditos(false);
       }
     };
+
     fetchCreditos();
-  }, [status]);
+
+    // Si tiene 0 créditos y el diagrama es de código, sondeamos cada 5 segundos
+    if (status === 'authenticated' && creditos === 0 && origin === 'code') {
+      intervalId = setInterval(async () => {
+        try {
+          const res = await fetch('/api/usuario/creditos');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.creditosDiagramas > 0) {
+              setCreditos(data.creditosDiagramas);
+              setMsg({ ok: true, text: '¡Pack de descargas activado correctamente!' });
+              // Detenemos el sondeo porque ya tiene créditos
+              if (intervalId) clearInterval(intervalId);
+            }
+          }
+        } catch (error) {
+          console.error('Error al sondear créditos:', error);
+          if (intervalId) clearInterval(intervalId);
+        }
+      }, 5000); // 5000 ms = 5 segundos
+    }
+
+    // Limpieza del intervalo al desmontar o cuando cambian las dependencias
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [status, creditos, origin]);
 
   const { code, warnings } = useMemo(
     () => generateCode(nodes as any, edges as any, lang),
     [nodes, edges, lang]
   );
-
-  /* ───── Edición del diagrama ───── */
 
   const onConnect = useCallback(
     (c: Connection) => {
@@ -130,19 +192,14 @@ function Editor() {
 
   const addNode = (i: number, pos?: { x: number; y: number }) => {
     const item = PALETTE[i];
-    const position =
-      pos ??
-      screenToFlowPosition({
-        x: window.innerWidth / 2 - 90 + Math.random() * 60,
-        y: window.innerHeight / 2 - 40 + Math.random() * 60,
-      });
+    const position = pos ?? screenToFlowPosition({
+      x: window.innerWidth / 2 - 90 + Math.random() * 60,
+      y: window.innerHeight / 2 - 40 + Math.random() * 60,
+    });
     setNodes((ns) => [...ns, { id: newId(), type: item.type, position, data: { ...item.data } }]);
   };
 
-  const onDragOver = (e: DragEvent) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-  };
+  const onDragOver = (e: DragEvent) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; };
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     const i = Number(e.dataTransfer.getData('application/flow-item'));
@@ -165,10 +222,13 @@ function Editor() {
   const clearAll = () => {
     setNodes([]);
     setEdges([]);
+    setCodeText('');
+    setShowCode(false);
     setOrigin('manual');
+    setMsg(null);
+    // ✅ NUEVO: También borramos la caché del navegador
+    localStorage.removeItem(STORAGE_KEY);
   };
-
-  /* ───── Código → diagrama ───── */
 
   const convertCode = (src: string) => {
     if (!src.trim()) {
@@ -204,8 +264,6 @@ function Editor() {
     convertCode(src);
   };
 
-  /* ───── Diagrama → imagen ───── */
-
   const exportPng = useCallback(async () => {
     const viewport = document.querySelector('.react-flow__viewport') as HTMLElement | null;
     const all = getNodes();
@@ -227,9 +285,7 @@ function Editor() {
           height: `${h}px`,
           transform: `translate(${pad - b.x}px, ${pad - b.y}px) scale(1)`,
         },
-        // No dibujar los puntos de conexión ni los puntos de arrastre de las flechas
-        filter: (n) =>
-          !(n instanceof HTMLElement && (n.classList.contains('react-flow__handle') || n.classList.contains('flow-ui'))),
+        filter: (n) => !(n instanceof HTMLElement && (n.classList.contains('react-flow__handle') || n.classList.contains('flow-ui'))),
       });
       const a = document.createElement('a');
       a.href = url;
@@ -240,29 +296,23 @@ function Editor() {
     }
   }, [getNodes]);
 
-  // ✅ NUEVO: Lógica de descarga con consumo de créditos
   const onDownloadDiagram = async () => {
     if (!nodes.length) return;
 
-    // Si no viene de código, es gratis siempre
     if (origin !== 'code') {
       return exportPng();
     }
 
-    // Si viene de código, verificamos créditos
     if (creditos > 0) {
       setConsumiendo(true);
       try {
-        // 1. Intentar consumir 1 crédito en el servidor
         const res = await fetch('/api/diagramas/consumir', { method: 'POST' });
         const data = await res.json();
 
         if (res.ok) {
-          // 2. Si salió bien, actualizamos el estado local y descargamos
           setCreditos(data.creditosRestantes);
           exportPng();
         } else {
-          // 3. Si el servidor dice que no hay créditos, mostramos el modal
           setShowPaymentModal(true);
         }
       } catch (error) {
@@ -272,22 +322,23 @@ function Editor() {
         setConsumiendo(false);
       }
     } else {
-      // Sin créditos, mostramos el modal de pago directamente
       setShowPaymentModal(true);
     }
   };
 
-  // ✅ NUEVO: Callback cuando el modal se cierra o envía exitosamente
   const handleModalSuccess = () => {
-    // Recargamos los créditos desde el servidor por si el admin lo aprobó rápido
+    // Forzamos una verificación inmediata tras el éxito del modal
     setLoadingCreditos(true);
     fetch('/api/usuario/creditos')
       .then(res => res.ok ? res.json() : { creditosDiagramas: 0 })
-      .then(data => setCreditos(data.creditosDiagramas ?? 0))
+      .then(data => {
+        setCreditos(data.creditosDiagramas ?? 0);
+        if ((data.creditosDiagramas ?? 0) > 0) {
+          setMsg({ ok: true, text: '¡Créditos cargados! Ya podés descargar.' });
+        }
+      })
       .finally(() => setLoadingCreditos(false));
   };
-
-  /* ───── Código generado ───── */
 
   const copy = async () => {
     await navigator.clipboard.writeText(code);
@@ -307,9 +358,7 @@ function Editor() {
   const btn = 'flex items-center gap-1 rounded-lg border px-3 py-1 text-xs';
 
   return (
-    // Ajustá "pt-20" según la altura de tu navbar
     <div className="flex h-screen flex-col bg-slate-950 pt-20 text-white">
-      {/* Barra superior */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-2">
         <Link href="/aula/panel" className="mr-2 flex items-center gap-2 text-sm text-slate-400 hover:text-white">
           <FaArrowLeft /> Panel
@@ -334,7 +383,6 @@ function Editor() {
             <FaCode /> Código → diagrama
           </button>
 
-          {/* ✅ NUEVO: Botón dinámico con contador de créditos */}
           <button
             onClick={onDownloadDiagram}
             disabled={!nodes.length || loadingCreditos || consumiendo}
@@ -359,13 +407,12 @@ function Editor() {
             )}
           </button>
 
-          <button onClick={clearAll} className={`${btn} border-slate-700 text-slate-300 hover:bg-slate-800`}>
+          <button onClick={clearAll} className={`${btn} border-slate-700 text-slate-300 hover:bg-slate-800`} title="Limpiar todo y borrar borrador">
             <FaTrash /> Limpiar
           </button>
         </div>
       </div>
 
-      {/* Panel: subir o pegar código */}
       {showCode && (
         <div className="border-b border-slate-800 bg-slate-900/60 p-3">
           <div className="flex flex-col gap-2 lg:flex-row">
@@ -395,19 +442,10 @@ function Editor() {
           {msg && <p className={`mt-2 text-xs ${msg.ok ? 'text-emerald-300' : 'text-amber-300'}`}>{msg.text}</p>}
         </div>
       )}
-      <input
-        ref={fileRef}
-        type="file"
-        accept=".c,.cpp,.cc,.h,.java,.js,.ts,.txt"
-        className="hidden"
-        onChange={onFile}
-      />
-      {!showCode && msg && (
-        <p className={`px-4 py-1 text-xs ${msg.ok ? 'text-emerald-300' : 'text-amber-300'}`}>{msg.text}</p>
-      )}
+      <input ref={fileRef} type="file" accept=".c,.cpp,.cc,.h,.java,.js,.ts,.txt" className="hidden" onChange={onFile} />
+      {!showCode && msg && <p className={`px-4 py-1 text-xs ${msg.ok ? 'text-emerald-300' : 'text-amber-300'}`}>{msg.text}</p>}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {/* Paleta */}
         <aside className="w-full shrink-0 overflow-y-auto border-b border-slate-800 p-3 lg:w-40 lg:border-b-0 lg:border-r">
           <p className="mb-2 text-[9px] uppercase tracking-widest text-slate-500">Arrastrá o clickear</p>
           <div className="flex flex-wrap gap-2 lg:flex-col">
@@ -426,16 +464,12 @@ function Editor() {
           <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
             • <b>Decisión</b>: salida <span className="text-emerald-300">Sí</span> abajo, <span className="text-rose-300">No</span> a la derecha.
             <br />• Para un <b>for</b>: Inicialización → Decisión → … → Actualización → vuelve a la Decisión.
-            <br />• Para <b>do-while</b>: la Decisión vuelve al primer nodo del cuerpo.
-            <br />• <b>Entrada</b>: elegís si lee del teclado, asigna un valor o es código libre.
-            <br />• Arrastrá el punto violeta de una flecha para moverla de costado (doble clic: restablecer).
-            <br />• <b>Conector</b>: dos círculos con la misma letra continúan el diagrama (el que recibe la flecha salta al que tiene la salida).
+            <br />• <b>Conector</b>: dos círculos con la misma letra continúan el diagrama.
             <br />• Seleccioná y presioná <kbd>Supr</kbd> para borrar.
           </p>
         </aside>
 
-        {/* Lienzo */}
-        <div className="relative min-h-[30vh] flex-1 ">
+        <div className="relative min-h-[30vh] flex-1">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -453,21 +487,16 @@ function Editor() {
             <Background gap={20} />
             <Controls />
             <MiniMap pannable zoomable className="!bg-slate-900 mb-2.5" />
-
           </ReactFlow>
-
         </div>
 
-
-        {/* Código generado */}
         <aside className="flex w-full shrink-0 flex-col border-t border-slate-800 lg:w-[300px] lg:border-l lg:border-t-0">
           <div className="flex items-center gap-1 border-b border-slate-800 p-2">
             {LANGS.map((l) => (
               <button
                 key={l.id}
                 onClick={() => setLang(l.id)}
-                className={`rounded-md px-3 py-1 text-xs ${lang === l.id ? 'bg-violet-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                  }`}
+                className={`rounded-md px-3 py-1 text-xs ${lang === l.id ? 'bg-violet-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
               >
                 {l.label}
               </button>
@@ -482,16 +511,13 @@ function Editor() {
           {copied && <div className="bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">¡Copiado!</div>}
           {warnings.length > 0 && (
             <ul className="space-y-1 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
-              {[...new Set(warnings)].map((w, i) => (
-                <li key={i}>⚠ {w}</li>
-              ))}
+              {[...new Set(warnings)].map((w, i) => <li key={i}>⚠ {w}</li>)}
             </ul>
           )}
           <pre className="flex-1 overflow-auto p-4 font-mono text-[13px] leading-relaxed text-emerald-200">{code}</pre>
         </aside>
       </div>
 
-      {/* ✅ NUEVO: Renderizado del Modal de Pago Manual */}
       {showPaymentModal && (
         <DiagramaPaymentModal
           onClose={() => setShowPaymentModal(false)}

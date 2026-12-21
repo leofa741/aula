@@ -9,7 +9,6 @@ const DIAS_RENOVACION = 30;
 const ESTADOS = ['pendiente', 'aprobado', 'rechazado'];
 
 // GET: staff → todas (filtros opcionales); cualquiera con ?mine=1 → las propias.
-// Sigue devolviendo un ARRAY (compatible con tu pantalla actual); el total va en el header X-Total-Count.
 export async function GET(req: NextRequest) {
   try {
     await connectDB();
@@ -17,7 +16,6 @@ export async function GET(req: NextRequest) {
     if (!user) return fail('No autorizado', 401);
     const sp = new URL(req.url).searchParams;
     const filter: Record<string, any> = {};
-
 
     if (sp.get('mine') === '1') {
       const email = normalizeEmail(user.email);
@@ -48,7 +46,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST: crear solicitud. El PRECIO sale del catálogo del servidor; el `monto` que mande el navegador se ignora.
+// POST: crear solicitud. El PRECIO sale del catálogo del servidor.
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
@@ -59,6 +57,7 @@ export async function POST(req: NextRequest) {
 
     const { body, error } = await readJson(req, 10_000);
     if (error) return error;
+    
     const catalogo = getCatalogo();
     const mod = catalogo[String(body?.modulo ?? '')];
     if (!mod) return fail('Módulo inválido', 400);
@@ -66,19 +65,34 @@ export async function POST(req: NextRequest) {
 
     const emailRx = new RegExp(`^${escapeRegex(email)}$`, 'i');
     const pendientes = await SolicitudPremium.find({ email: emailRx, estado: 'pendiente' }).select('modulo').lean();
-    if (pendientes.some((p: any) => p.modulo === mod.id)) return fail('Ya tienes una solicitud pendiente para este módulo. Espera a que sea revisada.', 409);
-    if (pendientes.length >= MAX_PENDIENTES) return fail('Tienes demasiadas solicitudes pendientes.', 429);
+    
+    if (pendientes.some((p: any) => p.modulo === mod.id)) {
+      return fail('Ya tienes una solicitud pendiente para este módulo. Espera a que sea revisada.', 409);
+    }
+    if (pendientes.length >= MAX_PENDIENTES) {
+      return fail('Tienes demasiadas solicitudes pendientes.', 429);
+    }
 
-    const acc = await getModuleAccess(email, mod.id);
-    if (acc.tieneAcceso && acc.diasRestantes > DIAS_RENOVACION) {
-      return fail(`Ya tienes este módulo activo (${acc.diasRestantes} días restantes). Podrás renovarlo cuando queden ${DIAS_RENOVACION} días o menos.`, 409);
+    // ✅ FIX: El pack de diagramas es un consumible (suma créditos).
+    // Permitimos comprarlo siempre, sin importar cuántos días queden de la suscripción anterior.
+    if (mod.id !== 'pack-diagramas-5') {
+      const acc = await getModuleAccess(email, mod.id);
+      if (acc.tieneAcceso && acc.diasRestantes > DIAS_RENOVACION) {
+        return fail(`Ya tienes este módulo activo (${acc.diasRestantes} días restantes). Podrás renovarlo cuando queden ${DIAS_RENOVACION} días o menos.`, 409);
+      }
     }
 
     const nombre = String(user.name || body?.nombre || email).slice(0, 120);
     const doc = await SolicitudPremium.create({
-      email, nombre, modulo: mod.id, comprobante: body.comprobante, monto: mod.precio, estado: 'pendiente', fechaSolicitud: new Date(),
+      email, 
+      nombre, 
+      modulo: mod.id, 
+      comprobante: body.comprobante, 
+      monto: mod.precio, 
+      estado: 'pendiente', 
+      fechaSolicitud: new Date(),
     });
-    // userId no está en tu schema original: se guarda con strict:false (si lo agregas al schema, mejor).
+    
     await SolicitudPremium.updateOne({ _id: doc._id }, { $set: { userId: user.id } }, { strict: false } as any);
     return NextResponse.json(doc, { status: 201 });
   } catch (error) {

@@ -57,7 +57,7 @@ const LANGS: { id: Lang; label: string }[] = [
   { id: 'c', label: 'C' },
   { id: 'java', label: 'Java' },
   { id: 'python', label: 'Python' },
-  { id: 'javascript', label: 'JavaScript' },
+  { id: 'javascript', label: 'JS' },
 ];
 
 let counter = 1000;
@@ -243,7 +243,7 @@ function Editor() {
   // ✅ NUEVO: Lógica de descarga con consumo de créditos
   const onDownloadDiagram = async () => {
     if (!nodes.length) return;
-    
+
     // Si no viene de código, es gratis siempre
     if (origin !== 'code') {
       return exportPng();
@@ -333,21 +333,20 @@ function Editor() {
           >
             <FaCode /> Código → diagrama
           </button>
-          
+
           {/* ✅ NUEVO: Botón dinámico con contador de créditos */}
           <button
             onClick={onDownloadDiagram}
             disabled={!nodes.length || loadingCreditos || consumiendo}
             title={
-              origin === 'code' 
-                ? (creditos > 0 ? `Te quedan ${creditos} descarga(s) de código` : 'Requiere activar pack de descargas') 
+              origin === 'code'
+                ? (creditos > 0 ? `Te quedan ${creditos} descarga(s) de código` : 'Requiere activar pack de descargas')
                 : 'Descarga gratuita'
             }
-            className={`${btn} ${
-              origin === 'code' && creditos === 0
-                ? 'border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20' 
+            className={`${btn} ${origin === 'code' && creditos === 0
+                ? 'border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20'
                 : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
-            } disabled:opacity-40 disabled:cursor-not-allowed transition-all`}
+              } disabled:opacity-40 disabled:cursor-not-allowed transition-all`}
           >
             {loadingCreditos || consumiendo ? (
               <span className="animate-pulse">Procesando...</span>
@@ -359,7 +358,7 @@ function Editor() {
               <><FaImage /> Descargar diagrama</>
             )}
           </button>
-          
+
           <button onClick={clearAll} className={`${btn} border-slate-700 text-slate-300 hover:bg-slate-800`}>
             <FaTrash /> Limpiar
           </button>
@@ -409,8 +408,8 @@ function Editor() {
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Paleta */}
-        <aside className="w-full shrink-0 overflow-y-auto border-b border-slate-800 p-3 lg:w-56 lg:border-b-0 lg:border-r">
-          <p className="mb-2 text-[10px] uppercase tracking-widest text-slate-500">Arrastrá o hacé clic</p>
+        <aside className="w-full shrink-0 overflow-y-auto border-b border-slate-800 p-3 lg:w-40 lg:border-b-0 lg:border-r">
+          <p className="mb-2 text-[9px] uppercase tracking-widest text-slate-500">Arrastrá o clickear</p>
           <div className="flex flex-wrap gap-2 lg:flex-col">
             {PALETTE.map((p, i) => (
               <button
@@ -418,7 +417,7 @@ function Editor() {
                 draggable
                 onDragStart={(e) => e.dataTransfer.setData('application/flow-item', String(i))}
                 onClick={() => addNode(i)}
-                className="cursor-grab rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-left text-xs text-slate-200 hover:border-violet-500"
+                className="cursor-grab rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-left text-[9px] text-slate-200 hover:border-violet-500"
               >
                 {p.label}
               </button>
@@ -436,7 +435,7 @@ function Editor() {
         </aside>
 
         {/* Lienzo */}
-        <div className="relative min-h-[50vh] flex-1">
+        <div className="relative min-h-[30vh] flex-1 ">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -447,25 +446,28 @@ function Editor() {
             onDragOver={onDragOver}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
-            deleteKeyCode={['Backspace', 'Delete']}            
+            deleteKeyCode={['Backspace', 'Delete']}
             fitView
+            proOptions={{ hideAttribution: true }}
           >
             <Background gap={20} />
             <Controls />
-            <MiniMap pannable zoomable className="!bg-slate-900" />
+            <MiniMap pannable zoomable className="!bg-slate-900 mb-2.5" />
+
           </ReactFlow>
+
         </div>
 
+
         {/* Código generado */}
-        <aside className="flex w-full shrink-0 flex-col border-t border-slate-800 lg:w-[420px] lg:border-l lg:border-t-0">
+        <aside className="flex w-full shrink-0 flex-col border-t border-slate-800 lg:w-[300px] lg:border-l lg:border-t-0">
           <div className="flex items-center gap-1 border-b border-slate-800 p-2">
             {LANGS.map((l) => (
               <button
                 key={l.id}
                 onClick={() => setLang(l.id)}
-                className={`rounded-md px-3 py-1 text-xs ${
-                  lang === l.id ? 'bg-violet-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
+                className={`rounded-md px-3 py-1 text-xs ${lang === l.id ? 'bg-violet-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
               >
                 {l.label}
               </button>
@@ -492,8 +494,8 @@ function Editor() {
       {/* ✅ NUEVO: Renderizado del Modal de Pago Manual */}
       {showPaymentModal && (
         <DiagramaPaymentModal
-          onClose={() => setShowPaymentModal(false)} 
-          onSuccess={handleModalSuccess} 
+          onClose={() => setShowPaymentModal(false)}
+          onSuccess={handleModalSuccess}
         />
       )}
     </div>

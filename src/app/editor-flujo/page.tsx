@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/lib/auth"; 
 // Altura de tu nav en píxeles (ajustala hasta que quede justo)
-const NAV_H = 110;
+const NAV_H = 10;
 
 export const metadata = { title: 'Editor de Diagramas de Flujo' };
 

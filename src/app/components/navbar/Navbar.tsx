@@ -184,7 +184,7 @@ export default function Navbar() {
         />
 
         {/* ───────── MAIN NAV ───────── */}
-        <div className={`max-w-7xl mx-auto px-4 lg:px-8 transition-all duration-500 ${scrolled ? 'py-3' : 'py-6'}`}>
+        <div className={`max-w-7xl mx-auto px-4 lg:px-8 transition-all duration-500 ${scrolled ? 'py-2' : 'py-3'}`}>
           <div className="flex items-center justify-between">
 
             {/* ✨ LOGO CON EFECTO HOVER */}
@@ -197,16 +197,13 @@ export default function Navbar() {
                     <Image
                       src="/Aula_Virtual__Aprender_es_Posible-removebg-preview.png"
                       alt="Aula Virtual"
-                      width={scrolled ? 90 : 180}
-                      height={scrolled ? 40 : 130}
+                      width={scrolled ? 90 : 140}
+                      height={scrolled ? 40 : 90}
                       priority
                       className="relative transition-all duration-500 drop-shadow-lg group-hover:drop-shadow-2xl"
                     />
                   </div>
-                  <span className={`text-[15px] tracking-[0.4em] uppercase mt-0 font-light transition-colors duration-500 mt-0 ${scrolled ? 'text-slate-500' : 'text-slate-400'
-                    } group-hover:text-purple-200`}>
-                    Aula Virtual
-                  </span>
+                
                 </div>
               </Link>
             </div>

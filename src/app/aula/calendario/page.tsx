@@ -253,7 +253,7 @@ export default function CalendarioAulaPage() {
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="flex items-center gap-4 mb-8 mt-40">
+        <div className="flex items-center gap-4 mb-8 mt-20">
           <button onClick={() => router.push('/gestion')} className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
             <FaArrowLeft />
           </button>

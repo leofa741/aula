@@ -337,7 +337,7 @@ export default function AdminPage() {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-96 bg-gradient-to-r from-violet-500/20 via-fuchsia-500/20 to-cyan-500/20 opacity-40" style={{ filter: 'blur(150px)' }} />
       </div>
 
-      <div className="relative z-10 max-w-6xl mx-auto px-4 mt-40 sm:px-6 py-8">
+      <div className="relative z-10 max-w-6xl mx-auto px-4 mt-20 sm:px-6 py-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-10">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-3">
